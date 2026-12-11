@@ -20,7 +20,7 @@ function typed(text, start) {
   return { html, end: start + n * ST_SPEED + .5 };
 }
 function playChapter(ch) {
-  const el = document.createElement("div"); el.id = "story"; document.body.appendChild(el);
+  const el = document.createElement("div"); el.id = "story"; el.style.webkitTapHighlightColor = "transparent"; document.body.appendChild(el);
   let i = -1, timer, ready = false; const picks = []; // chỉ cộng thưởng khi xong chương (tránh tải lại trang để cộng lặp)
   const paint = (html, wait) => {
     clearTimeout(timer); ready = false; el.className = ""; el.innerHTML = html; el.scrollTop = 0;

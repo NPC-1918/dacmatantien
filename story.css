@@ -1,4 +1,4 @@
-#story{position:fixed;inset:0;z-index:999;background:radial-gradient(ellipse at 50% 30%,#2b2116,#0b0806 75%);color:#f7ead0;display:flex;flex-direction:column;align-items:center;overflow-y:auto;padding:30px 20px 18px;cursor:pointer;box-shadow:inset 0 0 0 3px #b8944f,inset 0 0 40px rgba(255,196,90,.35)}
+#story{position:fixed;inset:0;z-index:999;background:radial-gradient(ellipse at 50% 30%,#2b2116,#0b0806 75%);color:#f7ead0;display:flex;flex-direction:column;align-items:center;overflow-y:auto;padding:30px 20px 18px;-webkit-tap-highlight-color:transparent;outline:none;box-shadow:inset 0 0 0 3px #b8944f,inset 0 0 40px rgba(255,196,90,.35)}
 #story .st-box{max-width:460px;width:100%;margin:auto;text-align:center}
 /* hình đứng giữa vầng hào quang; multiply làm nền trắng của ảnh tan vào vầng sáng */
 #story .st-art{display:flex;justify-content:center;background:radial-gradient(closest-side,#fff8e2 35%,#f0c775 60%,rgba(190,130,45,.45) 80%,transparent 100%);animation:stAura 3s ease-in-out infinite alternate}

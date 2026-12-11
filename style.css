@@ -25,3 +25,4 @@ button small{display:block;font-weight:400;font-size:.72rem}
 /* tắt vệt sáng xanh khi chạm màn hình (điện thoại) */
 *{-webkit-tap-highlight-color:transparent}
 #story{-webkit-user-select:none;user-select:none}
+:root{color-scheme:only light}
