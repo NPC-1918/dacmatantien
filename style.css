@@ -1,0 +1,24 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f3ecda;color:#241d14;font-family:"Noto Serif",Georgia,serif}
+main{max-width:520px;margin:auto;padding:14px 12px 30px}
+h1{text-align:center;margin:6px 0;color:#8c2f22}
+.center{text-align:center}
+.row{display:flex;align-items:center;gap:8px}
+.taiji{width:74px;mix-blend-mode:multiply;animation:spin 14s linear infinite;border-radius:50%}
+@keyframes spin{to{transform:rotate(360deg)}}
+.grow{flex:1;min-width:0;font-weight:700}
+.bar,.panel{position:relative}
+.bar img,.panel img{display:block;width:100%;mix-blend-mode:multiply}
+.panel{margin-top:10px}
+.fill{position:absolute;mix-blend-mode:multiply;background:linear-gradient(90deg,#3a2a18,#b3261e);transition:width .4s;height:4.4%}
+.bar .fill{left:4.8%;top:31%;height:39%;background:linear-gradient(90deg,#1c1c1c,#2f8f83)}
+.num{position:absolute;left:82%;transform:translateY(-50%);font:700 min(3.4vw,17px) sans-serif;white-space:nowrap}
+button{width:100%;padding:12px 6px;border:2px solid #2a241c;border-radius:8px;background:#fbf6e8;color:#241d14;font:700 .95rem inherit;cursor:pointer}
+button:disabled{opacity:.45}
+button.hot{background:#8c2f22;color:#ffe9bd;box-shadow:0 0 16px #ff7a2a}
+button small{display:block;font-weight:400;font-size:.72rem}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.grid .wide{grid-column:1/-1}
+#log{margin-top:12px;font-size:.85rem;line-height:1.5}
+#log p{margin:4px 0;border-bottom:1px dashed #c9b894}
+.gold{color:#8c5a00}.bad{color:#a3201a}
