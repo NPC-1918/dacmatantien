@@ -32,9 +32,9 @@ function playChapter(ch) {
     const s = ch.scenes[i], img = storyImg(s.img), w = s.img === "embe" && i === 0 ? 2.6 : 1;
     let end = w + .4;
     const lines = s.text.map(p => { const t = typed(p, end); end = t.end; return `<p>${t.html}</p>`; }).join("");
-    paint(`<div class="st-box">${img ? `<div class="st-art"><img src="${IMG["story_" + img]}" alt="" style="animation-duration:${w + .6}s" onerror="this.parentNode.remove()"></div>` : ""}
-      <h3 style="animation-delay:${w}s">${s.title}</h3>${lines}
-      ${(s.choices || []).map((c, k) => `<button class="st-choice" data-c="${k}" style="animation-delay:${end}s">${c.t}</button>`).join("")}</div>
+    paint(`<div class="st-box${img ? " st-split" : ""}">${img ? `<div class="st-art"><img src="${IMG["story_" + img]}" alt="" style="animation-duration:${w + .6}s" onerror="this.parentNode.remove()"></div>` : ""}
+      <div class="st-body"><h3 style="animation-delay:${w}s">${s.title}</h3>${lines}
+      ${(s.choices || []).map((c, k) => `<button class="st-choice" data-c="${k}" style="animation-delay:${end}s">${c.t}</button>`).join("")}</div></div>
       ${s.choices ? "" : `<div class="st-hint">Chạm để tiếp tục</div>`}`, end);
     el.onclick = e => {
       if (!ready) { ready = true; el.classList.add("ready", "now"); return; } // chạm sớm: hiện hết ngay

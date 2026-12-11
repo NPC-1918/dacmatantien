@@ -46,13 +46,15 @@ function act(id) {
 const PANELS = [[IMG.ui_thechat, ["hp", "can", "van"]], [IMG.ui_tamthan, ["thuc", "than", "dao"]]], ROW = [38.7, 60.5, 82.3];
 function build() {
   if (!S.started) {
-    $("app").innerHTML = `<h1>Đắc Ma Tán Tiên</h1><p class="center">得魔散仙 · Chọn thân phận</p><div class="grid"><button data-g="nam">Nam</button><button data-g="nu">Nữ</button></div>`;
+    $("app").innerHTML = `<div class="start"><h1>Đắc Ma Tán Tiên</h1><p class="center">得魔散仙 · Chọn thân phận</p><div class="grid"><button data-g="nam">Nam</button><button data-g="nu">Nữ</button></div></div>`;
     document.querySelectorAll("[data-g]").forEach(b => b.onclick = () => start(b.dataset.g)); return;
   }
-  $("app").innerHTML = `<h1 id="realm"></h1><div id="sub" class="center"></div>
-    <div class="row"><img class="taiji" src="${IMG.ui_taiji}" alt=""><div class="grow"><div id="qi"></div><div class="bar"><img src="${IMG.ui_bar}" alt=""><div class="fill" id="qifill"></div></div><div id="spd"></div></div></div>
-    ${PANELS.map(([img, keys]) => `<div class="panel"><img src="${img}" alt="">${keys.map((k, i) => `<div class="fill" id="f-${k}" style="left:40.2%;top:${ROW[i] - 2.2}%"></div><div class="num" id="n-${k}" style="top:${ROW[i]}%"></div>`).join("")}</div>`).join("")}
-    <div class="grid"><button class="wide" id="bt"></button>${Object.keys(ACTS).map(k => `<button data-a="${k}"></button>`).join("")}<button class="wide" id="reset">Chơi lại từ đầu</button></div><div id="log"></div>`;
+  // Bố cục ngang: cột trái = trạng thái nhân vật, cột phải = hành động + nhật ký
+  $("app").innerHTML = `<div class="cols">
+    <section class="col-l"><h1 id="realm"></h1><div id="sub" class="center"></div>
+      <div class="row"><img class="taiji" src="${IMG.ui_taiji}" alt=""><div class="grow"><div id="qi"></div><div class="bar"><img src="${IMG.ui_bar}" alt=""><div class="fill" id="qifill"></div></div><div id="spd"></div></div></div>
+      ${PANELS.map(([img, keys]) => `<div class="panel"><img src="${img}" alt="">${keys.map((k, i) => `<div class="fill" id="f-${k}" style="left:40.2%;top:${ROW[i] - 2.2}%"></div><div class="num" id="n-${k}" style="top:${ROW[i]}%"></div>`).join("")}</div>`).join("")}</section>
+    <section class="col-r"><div class="grid"><button class="wide" id="bt"></button>${Object.keys(ACTS).map(k => `<button data-a="${k}"></button>`).join("")}<button class="wide" id="reset">Chơi lại từ đầu</button></div><div id="log"></div></section></div>`;
   $("bt").onclick = breakthrough;
   document.querySelectorAll("[data-a]").forEach(b => b.onclick = () => act(b.dataset.a));
   $("reset").onclick = () => { if (confirm("Xóa nhân vật và chơi lại?")) { S = { started: false }; save(); build(); } };

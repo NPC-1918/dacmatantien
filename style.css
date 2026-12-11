@@ -1,6 +1,6 @@
 *{box-sizing:border-box}
 body{margin:0;background:#f3ecda;color:#241d14;font-family:"Noto Serif",Georgia,serif}
-main{max-width:520px;margin:auto;padding:14px 12px 30px}
+main{max-width:1180px;margin:auto;padding:10px 18px}
 h1{text-align:center;margin:6px 0;color:#8c2f22}
 .center{text-align:center}
 .row{display:flex;align-items:center;gap:8px}
@@ -26,3 +26,26 @@ button small{display:block;font-weight:400;font-size:.72rem}
 *{-webkit-tap-highlight-color:transparent}
 #story{-webkit-user-select:none;user-select:none}
 :root{color-scheme:only light}
+
+/* ===== BỐ CỤC NGANG: 2 cột ===== */
+h1{font-size:clamp(1.2rem,calc(5.2*var(--vh)),2rem)}
+.start{max-width:420px;margin:0 auto;padding-top:calc(12*var(--vh))}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:22px;height:calc(var(--H) - 20px)}
+.cols>section{min-height:0;overflow-y:auto;display:flex;flex-direction:column;scrollbar-width:thin}
+.col-l{align-items:stretch}
+.taiji{width:min(74px,calc(15*var(--vh)))}
+.panel{container-type:inline-size;width:min(100%,calc((var(--H) - 175px) / 2 * 2.2));margin:6px auto 0;flex:none}
+.panel .num{font-size:max(9px,min(3.4cqw,17px))}
+.col-r .grid{margin-top:4px;gap:8px;flex:none}
+.col-r button{padding:clamp(7px,calc(2.4*var(--vh)),14px) 6px}
+.col-r #log{flex:1;min-height:60px;overflow-y:auto;margin-top:10px;padding-right:4px}
+
+
+/* Tự xoay ngang: --H/--vh là chiều cao "ảo" của khung ngang */
+:root{--H:100dvh;--vh:1dvh}
+@media (orientation:portrait){
+  :root{--H:100vw;--vh:1vw}
+  html,body{overflow:hidden;height:100%}
+  main,html #story{position:fixed!important;top:0!important;left:100%!important;right:auto!important;bottom:auto!important;width:100dvh;height:100vw;transform-origin:0 0;transform:rotate(90deg);max-width:none}
+  main{overflow:hidden}
+}

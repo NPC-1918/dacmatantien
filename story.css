@@ -2,7 +2,7 @@
 #story .st-box{max-width:460px;width:100%;margin:auto;text-align:center}
 /* hình đứng giữa vầng hào quang; multiply làm nền trắng của ảnh tan vào vầng sáng */
 #story .st-art{display:flex;justify-content:center;background:radial-gradient(closest-side,#fff8e2 35%,#f0c775 60%,rgba(190,130,45,.45) 80%,transparent 100%);animation:stAura 3s ease-in-out infinite alternate}
-#story img{max-width:100%;max-height:38vh;mix-blend-mode:multiply;opacity:0;animation:stImg ease forwards;-webkit-mask-image:radial-gradient(closest-side,#000 70%,transparent 100%);mask-image:radial-gradient(closest-side,#000 70%,transparent 100%)}
+#story img{max-width:100%;max-height:calc(38*var(--vh));mix-blend-mode:multiply;opacity:0;animation:stImg ease forwards;-webkit-mask-image:radial-gradient(closest-side,#000 70%,transparent 100%);mask-image:radial-gradient(closest-side,#000 70%,transparent 100%)}
 #story h2,#story h3,#story .st-gain,#story .st-choice,#story .st-seal,#story .st-title p{opacity:0;animation:stText 1s ease forwards}
 #story h2{font-size:2.1rem;margin:14px 0 6px;color:#ffd98a;text-shadow:0 0 8px #ffb437,0 0 24px #ff8a1f;animation-delay:.4s}
 #story h3{margin:12px 0;color:#ffd98a;text-shadow:0 0 8px #ffb437,0 0 20px #ff8a1f}
@@ -22,3 +22,14 @@
 /* tắt vệt sáng xanh khi chạm màn hình (điện thoại) */
 *{-webkit-tap-highlight-color:transparent}
 #story{-webkit-user-select:none;user-select:none}
+
+/* ===== Cốt truyện ngang: ảnh trái, chữ phải ===== */
+@media all{
+  #story{padding:14px 32px}
+  #story .st-box{max-width:1000px}
+  #story .st-split{display:grid;grid-template-columns:minmax(0,34%) minmax(0,1fr);gap:32px;align-items:center;text-align:left}
+  #story .st-split img{max-height:calc(84*var(--vh))}
+  #story .st-split .st-body{min-width:0}
+  #story p{font-size:clamp(.92rem,calc(3.4*var(--vh)),1.15rem);line-height:1.7}
+  #story h2{font-size:clamp(1.5rem,calc(8*var(--vh)),2.4rem)}
+}
