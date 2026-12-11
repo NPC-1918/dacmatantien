@@ -19,3 +19,6 @@
 @keyframes stAura{from{filter:brightness(.9)}to{filter:brightness(1.12) drop-shadow(0 0 18px rgba(255,190,80,.6))}}
 @keyframes stImg{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
 @keyframes stText{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* tắt vệt sáng xanh khi chạm màn hình (điện thoại) */
+*{-webkit-tap-highlight-color:transparent}
+#story{-webkit-user-select:none;user-select:none}
