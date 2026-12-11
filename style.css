@@ -19,8 +19,8 @@ button.hot{background:#8c2f22;color:#ffe9bd;box-shadow:0 0 16px #ff7a2a}
 button small{display:block;font-weight:400;font-size:.72rem}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .grid .wide{grid-column:1/-1}
-#log{margin-top:12px;font-size:.85rem;line-height:1.5}
-#log p{margin:4px 0;border-bottom:1px dashed #c9b894}
+.logbox{margin-top:12px;font-size:.85rem;line-height:1.5}
+.logbox p{margin:4px 0;border-bottom:1px dashed #c9b894}
 .gold{color:#8c5a00}.bad{color:#a3201a}
 /* tắt vệt sáng xanh khi chạm màn hình (điện thoại) */
 *{-webkit-tap-highlight-color:transparent}
@@ -30,15 +30,15 @@ button small{display:block;font-weight:400;font-size:.72rem}
 /* ===== BỐ CỤC NGANG: 2 cột ===== */
 h1{font-size:clamp(1.2rem,calc(5.2*var(--vh)),2rem)}
 .start{max-width:420px;margin:0 auto;padding-top:calc(12*var(--vh))}
-.cols{display:grid;grid-template-columns:1fr 1fr;gap:22px;height:calc(var(--H) - 20px)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:22px;flex:1;min-height:0;width:100%}
 .cols>section{min-height:0;overflow-y:auto;display:flex;flex-direction:column;scrollbar-width:thin}
 .col-l{align-items:stretch}
 .taiji{width:min(74px,calc(15*var(--vh)))}
-.panel{container-type:inline-size;width:min(100%,calc((var(--H) - 175px) / 2 * 2.2));margin:6px auto 0;flex:none}
+.panel{container-type:inline-size;width:min(100%,calc((var(--H) - 215px) / 2 * 2.2));margin:6px auto 0;flex:none}
 .panel .num{font-size:max(9px,min(3.4cqw,17px))}
 .col-r .grid{margin-top:4px;gap:8px;flex:none}
 .col-r button{padding:clamp(7px,calc(2.4*var(--vh)),14px) 6px}
-.col-r #log{flex:1;min-height:60px;overflow-y:auto;margin-top:10px;padding-right:4px}
+.col-r .logbox{flex:1;min-height:60px;overflow-y:auto;margin-top:10px;padding-right:4px}
 
 
 /* Tự xoay ngang: --H/--vh là chiều cao "ảo" của khung ngang */
@@ -49,3 +49,25 @@ h1{font-size:clamp(1.2rem,calc(5.2*var(--vh)),2rem)}
   main,html #story{position:fixed!important;top:0!important;left:100%!important;right:auto!important;bottom:auto!important;width:100dvh;height:100vw;transform-origin:0 0;transform:rotate(90deg);max-width:none}
   main{overflow:hidden}
 }
+
+/* ===== Bản đồ + bảng chỉ số nổi ===== */
+.hide{display:none!important}
+main{position:relative;max-width:none;margin:0;padding:0;height:var(--H);overflow:hidden}
+.start{padding:calc(12*var(--vh)) 18px 0}
+#mapview{position:absolute;inset:0;overflow:hidden;background:#1d2a1a}
+#map{display:block;width:100%;height:100%;touch-action:none;-webkit-user-select:none;user-select:none}
+.hud{position:absolute;pointer-events:none;color:#fff7e2;text-shadow:0 1px 3px #000;font:700 .8rem sans-serif;background:rgba(36,29,20,.72);border:1px solid #b8944f;border-radius:8px;padding:6px 10px}
+.hud-tl{top:10px;left:12px;min-width:150px}
+.hud-bl{bottom:10px;left:12px;font-weight:400;font-size:.72rem;padding:4px 8px;border-color:transparent;background:rgba(36,29,20,.6)}
+.mini{height:6px;background:rgba(0,0,0,.45);border-radius:3px;margin:4px 0;overflow:hidden}
+.mini i{display:block;height:100%;background:linear-gradient(90deg,#2f8f83,#e8c46a)}
+.hud-btn{position:absolute;top:10px;right:12px;width:auto;padding:8px 14px}
+.modal{position:absolute;inset:0;z-index:5;background:rgba(20,14,8,.6);display:flex;padding:6px}
+.card{position:relative;flex:1;min-width:0;min-height:0;background:#f3ecda;border:3px solid #2a241c;border-radius:12px;padding:8px 14px;display:flex;flex-direction:column}
+.tabs{display:flex;gap:8px;margin:0 46px 6px 0;flex:none}
+.tabs button{width:auto;padding:6px 18px}
+.tabs button.on{background:#2a241c;color:#ffe9bd}
+.x{position:absolute;top:6px;right:8px;width:36px;height:36px;padding:0;border-radius:50%;font-size:1.1rem;background:#8c2f22;color:#ffe9bd;z-index:2}
+.tab{flex:1;min-height:0;display:flex}
+.col-r .grid{align-content:start}
+.col-r>button{margin-top:8px;flex:none}

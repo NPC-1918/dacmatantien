@@ -44,17 +44,38 @@ function act(id) {
 }
 // Vị trí 3 hàng chỉ số trên ảnh bảng (% chiều cao)
 const PANELS = [[IMG.ui_thechat, ["hp", "can", "van"]], [IMG.ui_tamthan, ["thuc", "than", "dao"]]], ROW = [38.7, 60.5, 82.3];
+const UI = { panel: true, tab: "stat" };
+function openPanel() { UI.panel = true; $("panel").classList.remove("hide"); }
+function closePanel() { UI.panel = false; $("panel").classList.add("hide"); }
+function showTab() {
+  document.querySelectorAll("[data-t]").forEach(b => b.classList.toggle("on", b.dataset.t === UI.tab));
+  $("tab-stat").classList.toggle("hide", UI.tab !== "stat"); $("tab-act").classList.toggle("hide", UI.tab !== "act");
+}
 function build() {
   if (!S.started) {
     $("app").innerHTML = `<div class="start"><h1>Đắc Ma Tán Tiên</h1><p class="center">得魔散仙 · Chọn thân phận</p><div class="grid"><button data-g="nam">Nam</button><button data-g="nu">Nữ</button></div></div>`;
     document.querySelectorAll("[data-g]").forEach(b => b.onclick = () => start(b.dataset.g)); return;
   }
-  // Bố cục ngang: cột trái = trạng thái nhân vật, cột phải = hành động + nhật ký
-  $("app").innerHTML = `<div class="cols">
-    <section class="col-l"><h1 id="realm"></h1><div id="sub" class="center"></div>
-      <div class="row"><img class="taiji" src="${IMG.ui_taiji}" alt=""><div class="grow"><div id="qi"></div><div class="bar"><img src="${IMG.ui_bar}" alt=""><div class="fill" id="qifill"></div></div><div id="spd"></div></div></div>
-      ${PANELS.map(([img, keys]) => `<div class="panel"><img src="${img}" alt="">${keys.map((k, i) => `<div class="fill" id="f-${k}" style="left:40.2%;top:${ROW[i] - 2.2}%"></div><div class="num" id="n-${k}" style="top:${ROW[i]}%"></div>`).join("")}</div>`).join("")}</section>
-    <section class="col-r"><div class="grid"><button class="wide" id="bt"></button>${Object.keys(ACTS).map(k => `<button data-a="${k}"></button>`).join("")}<button class="wide" id="reset">Chơi lại từ đầu</button></div><div id="log"></div></section></div>`;
+  // Màn chính = bản đồ nhân vật đi lại. Bảng chỉ số (có 2 tab) là cửa sổ nổi, bấm X để đóng.
+  const stat = PANELS.map(([img, keys]) => `<div class="panel"><img src="${img}" alt="">${keys.map((k, i) => `<div class="fill" id="f-${k}" style="left:40.2%;top:${ROW[i] - 2.2}%"></div><div class="num" id="n-${k}" style="top:${ROW[i]}%"></div>`).join("")}</div>`).join("");
+  $("app").innerHTML = `<div id="mapview"><canvas id="map"></canvas>
+    <div class="hud hud-tl"><b id="h-realm"></b><div class="mini"><i id="h-fill"></i></div><span id="h-qi"></span></div>
+    <button class="hud-btn" id="open-panel">🧘 Tu luyện</button>
+    <div class="hud hud-bl">Thôn Thanh Khê · Chạm hoặc giữ ngón tay để di chuyển</div></div>
+  <div id="panel" class="modal${UI.panel ? "" : " hide"}"><div class="card">
+    <button class="x" id="close" aria-label="Đóng">✕</button>
+    <div class="tabs"><button data-t="stat" class="on">Chỉ số</button><button data-t="act">Lịch luyện</button></div>
+    <div class="tab" id="tab-stat"><div class="cols">
+      <section class="col-l"><h1 id="realm"></h1><div id="sub" class="center"></div>
+        <div class="row"><img class="taiji" src="${IMG.ui_taiji}" alt=""><div class="grow"><div id="qi"></div><div class="bar"><img src="${IMG.ui_bar}" alt=""><div class="fill" id="qifill"></div></div><div id="spd"></div></div></div>
+        ${stat}</section>
+      <section class="col-r"><div class="grid"><button class="wide" id="bt"></button></div><div class="logbox"></div></section></div></div>
+    <div class="tab hide" id="tab-act"><div class="cols">
+      <section class="col-r"><div class="grid">${Object.keys(ACTS).map(k => `<button data-a="${k}"></button>`).join("")}</div></section>
+      <section class="col-r"><div class="logbox"></div><button id="reset">Chơi lại từ đầu</button></section></div></div>
+  </div></div>`;
+  document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { UI.tab = b.dataset.t; showTab(); });
+  $("close").onclick = closePanel; $("open-panel").onclick = openPanel; showTab(); initMap();
   $("bt").onclick = breakthrough;
   document.querySelectorAll("[data-a]").forEach(b => b.onclick = () => act(b.dataset.a));
   $("reset").onclick = () => { if (confirm("Xóa nhân vật và chơi lại?")) { S = { started: false }; save(); build(); } };
@@ -73,7 +94,9 @@ function render() {
     const a = ACTS[b.dataset.a], left = Math.ceil(((S.cd[b.dataset.a] || 0) - Date.now()) / 1000);
     b.disabled = left > 0 || S.stone < (a.cost || 0); b.innerHTML = `${a.name}<small>${left > 0 ? `chờ ${left} giây` : a.sub}</small>`;
   });
-  $("log").innerHTML = LOG.map(([t, c]) => `<p class="${c}">${t}</p>`).join("");
+  const lg = LOG.map(([t, c]) => `<p class="${c}">${t}</p>`).join(""); document.querySelectorAll(".logbox").forEach(e => e.innerHTML = lg);
+  $("h-realm").textContent = `${REALMS[S.realm]} tầng ${S.layer}`; $("h-fill").style.width = 100 * Math.min(1, S.qi / n) + "%"; $("h-qi").textContent = `Tu vi ${Math.floor(S.qi)} / ${n}`;
+  $("open-panel").className = "hud-btn" + (full && !maxed() ? " hot" : "");
   checkStory();
 }
 function gain(sec) { if (S.started && !maxed()) S.qi = Math.min(need(), S.qi + speed() * sec); }
