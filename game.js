@@ -232,10 +232,14 @@ function build() {
       <section class="col-l"><h1 id="realm"></h1><div id="sub" class="center"></div>
         <div class="row"><img class="taiji" src="${IMG.ui_taiji}" alt=""><div class="grow"><div id="qi"></div><div class="bar"><img src="${IMG.ui_bar}" alt=""><div class="fill" id="qifill"></div></div><div id="spd"></div></div></div>
         ${stat}</section>
-      <section class="col-r"><div class="grid"><button class="wide" id="bt"></button></div><div class="logbox"></div><button id="reset">Chơi lại từ đầu</button></section></div></div>
+      <section class="col-r"><div class="grid"><button class="wide" id="bt"></button></div><div class="model-box"><canvas id="model" aria-label="Nhân vật"></canvas></div><button id="reset">Chơi lại từ đầu</button></section></div></div>
   </div></div>`;
   $("close").onclick = closePanel; $("open-panel").onclick = openPanel; initMap(); wireSkills(); wireSettings();
-  $("bt").onclick = breakthrough;
+  $("bt").onclick = () => {
+    const before = S.realm * 100 + S.layer; breakthrough();
+    const box = document.querySelector(".model-box"); if (!box) return;
+    box.classList.remove("win", "lose"); void box.offsetWidth; box.classList.add(S.realm * 100 + S.layer > before ? "win" : "lose");
+  };
   $("reset").onclick = () => { if (confirm("Xóa nhân vật và chơi lại?")) { S = { started: false }; save(); build(); } };
 }
 let lastLog0 = null;
@@ -249,7 +253,6 @@ function render() {
   PANELS.forEach(([, keys]) => keys.forEach(k => { $("f-" + k).style.width = 39 * S[k] / CAP + "%"; $("n-" + k).textContent = `${S[k]} / ${CAP}`; }));
   $("bt").disabled = !full || maxed(); $("bt").className = "wide" + (full && !maxed() ? " hot" : "");
   $("bt").innerHTML = maxed() ? "Đã đạt đỉnh phong" : `Đột phá<small>Tỉ lệ ${chance()}%</small>`;
-  if (UI.panel && LOG[0] !== lastLog0) { lastLog0 = LOG[0]; const lg = LOG.map(([t, c]) => `<p class="${c}">${t}</p>`).join(""); document.querySelectorAll(".logbox").forEach(e => e.innerHTML = lg); }
   $("h-realm").textContent = `${REALMS[S.realm]} tầng ${S.layer}`; $("h-fill").style.width = 100 * Math.min(1, S.qi / n) + "%"; $("h-qi").textContent = `Tu vi ${Math.floor(S.qi)} / ${n}`;
   $("open-panel").className = "hud-btn sq" + (full && !maxed() ? " hot" : "");
   checkStory();

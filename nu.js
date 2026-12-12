@@ -76,7 +76,7 @@ function drawTri(c, img, rx, ry, rw, rh, a, b, d, ex) {
   c.restore();
 }
 function drawPelvisMesh(c, anim) {
-  const p = NU_RIG.pelvis, [rx, ry, rw, rh] = p.rect, nx = 6, ny = 6;
+  const p = NU_RIG.pelvis, [rx, ry, rw, rh] = p.rect, nx = 3, ny = 4;
   const v = pelvisVerts(anim, nx, ny), at = (i, j) => v[j * (nx + 1) + i];
   const tr = c.getTransform(), z = Math.hypot(tr.a, tr.b) || 1, ex = Math.min(0.25, 0.5 / z); // nới viền ~0.5px màn hình để không lộ khe
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
@@ -86,7 +86,20 @@ function drawPelvisMesh(c, anim) {
 }
 
 // 3) Vẽ
-function drawNuParts(c, anim, solved) {
+// Tóc thủy mặc (toc.js): sau lưng vẽ trước thân, mái và dải lụa vẽ ngay sau đầu. Gió tính theo thời gian t.
+const NU_HAIR = typeof InkWashHairRenderer === "function" ? new InkWashHairRenderer({ windStrength: 1.2 }) : null;
+if (NU_HAIR) NU_HAIR.load();
+function drawNuHair(c, part, solved, t, state) {
+  if (!NU_HAIR || !NU_HAIR.ready) return;
+  const h = solved.head;
+  NU_HAIR.time = t; NU_HAIR.update(0, state);
+  c.save(); c.scale(NU_G, NU_G); // module dùng đơn vị ảnh gốc 512px
+  NU_HAIR[part](c, { x: h.x / NU_G, y: h.y / NU_G, angleDeg: h.rot * 180 / Math.PI });
+  c.restore();
+}
+function drawNuParts(c, anim, solved, t = 0, state = "idle", big = false) {
+  if (NU_HAIR) NU_HAIR.mesh = NU_HAIR.showDroplets = big; // lưới gió + giọt mực chỉ cho mô hình lớn
+  drawNuHair(c, "drawBack", solved, t, state);
   for (const id of NU.order) {
     const p = NU_RIG[id], t = solved[id], [rx, ry, rw, rh] = p.rect;
     c.save();
@@ -94,6 +107,7 @@ function drawNuParts(c, anim, solved) {
     if (id === "pelvis" && NU.mesh && (M.amt || 0) > .05) drawPelvisMesh(c, anim);
     else c.drawImage(NU.img, rx, ry, rw, rh, -p.pivot[0] * NU_G, -p.pivot[1] * NU_G, p.size[0] * NU_G, p.size[1] * NU_G);
     c.restore();
+    if (id === "head") drawNuHair(c, "drawFront", solved, t, state);
   }
 }
 
@@ -142,7 +156,29 @@ function drawNu(c, t) {
   c.save(); c.translate(M.x, M.y);
   c.fillStyle = "rgba(0,0,0,.22)"; c.beginPath(); c.ellipse(0, -1, 12, 4, 0, 0, 7); c.fill();
   c.scale(facing, 1);
-  drawNuParts(c, anim, sv);
+  drawNuParts(c, anim, sv, t, state);
   c.restore();
   return true;
 }
+
+// Mô hình đứng thở trong bảng thông tin
+function drawNuModel(t) {
+  const cv = document.getElementById("model");
+  if (!cv || !NU.ok) return;
+  const W = cv.clientWidth, H = cv.clientHeight, d = Math.min(2, window.devicePixelRatio || 1);
+  if (!W || !H) return;
+  if (cv.width !== Math.round(W * d) || cv.height !== Math.round(H * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); }
+  const c = cv.getContext("2d"), z = Math.min(H / 88, W / 72), b = Math.sin(t * 2.2);
+  const anim = animNu("idle", t, 0);
+  anim.torso.sy = 1 + b * .018; anim.torso.sx = 1 + b * .008; anim.torso.dy = -b * .35; // nhịp thở
+  anim.upper_arm_l.rot += b * .02; anim.upper_arm_r.rot -= b * .02;
+  const sv = solveNu(anim, 0, NU.ground), moving = M.amt; // đứng yên: không biến dạng mesh
+  c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, W, H);
+  c.translate(W / 2 + 6 * z, H - 6 * z); c.scale(z, z);
+  c.fillStyle = "rgba(0,0,0,.18)"; c.beginPath(); c.ellipse(0, -1, 16, 4, 0, 0, 7); c.fill();
+  M.amt = 0; drawNuParts(c, anim, sv, t, "idle", true); M.amt = moving;
+}
+(function loop(ms) {
+  if (typeof UI !== "undefined" && UI.panel && ms - (NU.modelAt || 0) >= 32) { NU.modelAt = ms; drawNuModel(ms / 1000); } // ~30 khung/giây là đủ
+  requestAnimationFrame(loop);
+})(0);

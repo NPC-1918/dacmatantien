@@ -113,7 +113,8 @@ function mapFrame(t) {
   requestAnimationFrame(mapFrame);
   const ts = t / 1000, dt = Math.min(.1, ts - (M.last || ts)); M.last = ts;
   const cw = cv.clientWidth, ch = cv.clientHeight; if (!cw || !ch) return;
-  const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+  const dpr = Math.min(1.25, window.devicePixelRatio || 1);
+  if (UI.panel && !M.fade && cv.width > 300) return; // bảng đang che bản đồ: khỏi vẽ lại
   if (cv.width !== Math.round(cw * dpr) || cv.height !== Math.round(ch * dpr)) { cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); }
   const z = Math.max(.5, Math.min(3, ch / (VIEW_TILES * TS))), vw = cw / z, vh = ch / z;
   const camX = vw >= WW ? (WW - vw) / 2 : Math.max(0, Math.min(WW - vw, M.x - vw / 2));
