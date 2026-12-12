@@ -107,7 +107,7 @@ function drawAltar(c, t, k) {
   c.font = "700 11px sans-serif"; c.textAlign = "center"; c.lineWidth = 3; c.strokeStyle = "rgba(0,0,0,.7)"; c.fillStyle = "#ffe9bd";
   c.strokeText("Đài Tu Luyện", x, y - 38); c.fillText("Đài Tu Luyện", x, y - 38);
 }
-function drawPlayer(c, t, k) {
+function drawPlayerOld(c, t, k) {
   const x = M.x, y = M.y, bob = M.moving ? Math.abs(Math.sin(M.walk * 9)) * 2.2 : Math.sin(t * 2) * .6, nu = S.gender === "nu";
   const gr = c.createRadialGradient(x, y - 16, 4, x, y - 16, 26 + 14 * k); const a = .22 + .1 * Math.sin(t * 3);
   gr.addColorStop(0, `rgba(160,235,220,${a + .15 * k})`); gr.addColorStop(1, "rgba(160,235,220,0)");
@@ -127,6 +127,18 @@ function drawPlayer(c, t, k) {
   if (nu) { c.fillStyle = "#e8c46a"; c.fillRect(x + 1, y - 37 - bob, 5, 2); }
   if (M.fy >= 0) { c.fillStyle = "#1b1714"; const ex = M.fx * 2; c.fillRect(x - 3 + ex, y - 27 - bob, 1.6, 2); c.fillRect(x + 1.5 + ex, y - 27 - bob, 1.6, 2); }
 }
+// Nam = Kiếm Khách Thủy Mặc (ráp xương từ các mảnh, xem kiem.js); Nữ vẫn dùng hình vẽ cũ.
+function drawPlayer(c, t, k) {
+  M.now = t;
+  if (S.gender === "nu" || !kiemReady()) return drawPlayerOld(c, t, k);
+  const x = M.x, y = M.y, a = M.amt || 0;
+  const gr = c.createRadialGradient(x, y - 22, 4, x, y - 22, 34 + 14 * k), al = .18 + .08 * Math.sin(t * 3);
+  gr.addColorStop(0, `rgba(160,235,220,${al + .15 * k})`); gr.addColorStop(1, "rgba(160,235,220,0)");
+  c.fillStyle = gr; c.fillRect(x - 60, y - 80, 120, 110);
+  c.fillStyle = "rgba(0,0,0,.24)"; c.beginPath(); c.ellipse(x, y - 1, 11 - 1.5 * a * Math.abs(Math.cos(M.walk * 7)), 4, 0, 0, 7); c.fill();
+  let sl = null; if (M.slashT != null) { sl = (t - M.slashT) / .55; if (sl >= 1) { M.slashT = null; sl = null; } }
+  drawKiem(c, x, y, M.fx < 0 ? -1 : 1, t, M.walk, sl == null ? a : a * .4, sl);
+}
 
 function mapFrame(t) {
   const cv = M.cv; if (!cv || !document.body.contains(cv)) return;
@@ -142,6 +154,7 @@ function mapFrame(t) {
   // di chuyển
   let dx = 0, dy = 0; const K = M.keys;
   if (K.ArrowLeft || K.a) dx -= 1; if (K.ArrowRight || K.d) dx += 1; if (K.ArrowUp || K.w) dy -= 1; if (K.ArrowDown || K.s) dy += 1;
+  if (M.wantSlash) { M.wantSlash = false; if (M.slashT == null) M.slashT = ts; }
   const lock = $("story") || !$("panel").classList.contains("hide");
   if (lock) { dx = dy = 0; M.tx = null; }
   else if (dx || dy) { M.tx = null; }
@@ -155,6 +168,7 @@ function mapFrame(t) {
     if (Math.abs(dx) > .2) M.fx = Math.sign(dx); if (Math.abs(dy) > .2) M.fy = Math.sign(dy); else if (Math.abs(dx) > .5) M.fy = 0;
     if (M.moving) M.walk += dt;
   }
+  M.amt = (M.amt || 0) + ((M.moving ? 1 : 0) - (M.amt || 0)) * Math.min(1, dt * 10);
   if (S.started && Math.floor(ts) !== M.sv) { M.sv = Math.floor(ts); S.pos = [Math.round(M.x), Math.round(M.y)]; }
   // vẽ
   const c = cv.getContext("2d"), k = S.started ? (Math.min(1, S.qi / need()) || 0) : 0;
@@ -177,6 +191,7 @@ function initMap() {
   cv.addEventListener("pointerdown", e => {
     e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (_) {}
     M.down = true; setTarget(e);
+    if (S.gender !== "nu" && Math.hypot(M.tx - M.x, M.ty - M.y + 20) < 22) { M.tx = null; M.wantSlash = true; return; }
     if (Math.hypot(M.tx - ALTAR.x, M.ty - ALTAR.y) < 40 && Math.hypot(M.x - ALTAR.x, M.y - ALTAR.y) < 110) { M.tx = null; openPanel(); }
   });
   cv.addEventListener("pointermove", e => { if (M.down) setTarget(e); });
@@ -184,7 +199,7 @@ function initMap() {
   if (!mapKeysBound) {
     mapKeysBound = true;
     const norm = e => e.key.length === 1 ? e.key.toLowerCase() : e.key;
-    addEventListener("keydown", e => { const k = norm(e); if ("wasd".includes(k) && k.length === 1 || k.startsWith("Arrow")) { M.keys[k] = true; if (k.startsWith("Arrow") && $("map")) e.preventDefault(); } });
+    addEventListener("keydown", e => { const k = norm(e); if ((k === " " || k === "j") && $("map") && S.gender !== "nu") { M.wantSlash = true; e.preventDefault(); } if ("wasd".includes(k) && k.length === 1 || k.startsWith("Arrow")) { M.keys[k] = true; if (k.startsWith("Arrow") && $("map")) e.preventDefault(); } });
     addEventListener("keyup", e => { delete M.keys[norm(e)]; });
   }
   requestAnimationFrame(mapFrame);
