@@ -1,98 +1,49 @@
-// Bản đồ thế giới: nhân vật tu tiên đi lại được. Chạm/giữ ngón tay để di chuyển, hoặc phím mũi tên / WASD.
-const TS = 32, MW = 60, MH = 42, WW = MW * TS, WH = MH * TS;
-const ALTAR = { x: 30 * TS, y: 14 * TS };
-const MAPD = (() => {
-  let seed = 20261211;
-  const R = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  const g = new Uint8Array(MW * MH), solid = new Uint8Array(MW * MH), objs = [], houses = [];
-  // g: 0 cỏ, 1 đường, 2 nước, 3 vách đá, 4 hoa
-  const inb = (x, y) => x >= 0 && y >= 0 && x < MW && y < MH;
-  const set = (x, y, v) => { if (inb(x, y)) g[y * MW + x] = v; };
-  const get = (x, y) => inb(x, y) ? g[y * MW + x] : 3;
-  for (let x = 0; x < MW; x++) { set(x, 21, 1); set(x, 22, 1); }
-  for (let y = 3; y < MH; y++) { set(29, y, 1); set(30, y, 1); }
-  // vách núi phía bắc
-  for (let x = 0; x < MW; x++) { const h = 2 + (R() < .4 ? 1 : 0); for (let y = 0; y <= h; y++) { if (get(x, y) !== 1) { set(x, y, 3); solid[y * MW + x] = 1; } } }
-  // ao
-  const pond = (cx, cy, rx, ry) => { for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 1 && get(x, y) === 0) { set(x, y, 2); solid[y * MW + x] = 1; } };
-  pond(46, 11, 7, 4.5); pond(10, 33, 5, 3.5); pond(48, 33, 4, 3);
-  // nhà trong thôn
-  [[22, 15], [35, 15], [22, 26], [35, 26]].forEach(([x, y]) => {
-    houses.push({ x, y });
-    objs.push({ t: "house", x, y, w: 4, h: 3, by: (y + 3) * TS });
-    for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) solid[(y + j) * MW + x + i] = 1;
-    if (y < 21) for (let j = y + 3; j < 21; j++) set(x + 1, j, 1); else for (let j = 23; j < y; j++) set(x + 1, j, 1);
-  });
-  // cây, đá, hoa
-  const nearHouse = (x, y) => houses.some(h => x >= h.x - 1 && x <= h.x + 4 && y >= h.y - 2 && y <= h.y + 3);
-  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
-    const i = y * MW + x, edge = x < 2 || y >= MH - 2 || x >= MW - 2;
-    if (g[i] === 1 || g[i] === 2 || g[i] === 3 || solid[i] || nearHouse(x, y)) continue;
-    if (edge) { objs.push({ t: "tree", x, y, by: (y + 1) * TS }); solid[i] = 1; continue; }
-    if (Math.hypot(x - 30, y - 23) < 4 || Math.hypot(x - 30, y - 14) < 3.5) { if (R() < .1) g[i] = 4; continue; }
-    const r = R();
-    if (r < .085) { objs.push({ t: "tree", x, y, by: (y + 1) * TS }); solid[i] = 1; }
-    else if (r < .097) { objs.push({ t: "rock", x, y, by: (y + 1) * TS }); solid[i] = 1; }
-    else if (r < .17) g[i] = 4;
-  }
-  objs.sort((a, b) => a.by - b.by);
-  // nền tĩnh vẽ sẵn 1 lần
-  const hash = (x, y) => ((x * 73856093) ^ (y * 19349663)) >>> 0;
-  const ground = document.createElement("canvas"); ground.width = WW; ground.height = WH;
-  const c = ground.getContext("2d");
-  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
-    const v = g[y * MW + x], h = hash(x, y) % 100, px = x * TS, py = y * TS;
-    if (v === 2) {
-      c.fillStyle = h < 50 ? "#4f8fa8" : "#5a9bb3"; c.fillRect(px, py, TS, TS);
-      c.strokeStyle = "rgba(255,255,255,.35)"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(px + 6, py + 10 + h % 10); c.quadraticCurveTo(px + 12, py + 6 + h % 10, px + 18, py + 10 + h % 10); c.stroke();
-      if (get(x, y - 1) !== 2) { c.fillStyle = "#3d6f86"; c.fillRect(px, py, TS, 3); }
-    } else if (v === 3) {
-      c.fillStyle = h < 50 ? "#6b6258" : "#756b5f"; c.fillRect(px, py, TS, TS);
-      c.fillStyle = "rgba(0,0,0,.22)"; c.fillRect(px + 4, py + 6 + h % 12, 12, 4); c.fillRect(px + 16, py + 18, 10, 3);
-      c.fillStyle = "rgba(255,255,255,.1)"; c.fillRect(px + 2, py + 2, 14, 3);
-    } else if (v === 1) {
-      c.fillStyle = h < 40 ? "#d9c49a" : "#decba3"; c.fillRect(px, py, TS, TS);
-      c.fillStyle = "rgba(120,90,50,.35)"; c.fillRect(px + h % 24, py + (h >> 3) % 24, 3, 2); c.fillRect(px + (h >> 2) % 22, py + (h >> 5) % 26, 2, 2);
-    } else {
-      c.fillStyle = h < 30 ? "#7fa258" : h > 70 ? "#8db066" : "#86a95f"; c.fillRect(px, py, TS, TS);
-      c.fillStyle = "rgba(60,100,40,.35)"; c.fillRect(px + h % 26, py + (h >> 2) % 26, 2, 4);
-      if (v === 4) { const col = ["#f4e07a", "#f2f2f2", "#e8869a", "#b79be8"][h % 4]; c.fillStyle = col; [[8, 10], [20, 18], [12, 24]].forEach(([a, b], k) => { if ((h >> k) & 1 || k === 0) { c.beginPath(); c.arc(px + a, py + b, 2.2, 0, 7); c.fill(); } }); }
-    }
-  }
-  return { ground, objs, solid };
-})();
+// Thế giới: 2 bản đồ tranh thủy mặc. Chạm/giữ ngón tay để di chuyển, hoặc phím mũi tên / WASD.
+// Map 1 = Thảo Nguyên (chỗ đặt trấn/nhà sau này). Đi hết sang mép phải Map 1 -> qua Map 2 = Hoang Mạc.
+// Phím B: bật/tắt hiển thị vùng chắn (đỏ) và lối đi (xanh) để chỉnh số liệu bên dưới.
+const TS = 32, WW = 1920, WH = 1080;
+// Góc nhìn: số ô nhìn thấy theo chiều dọc. Càng lớn = camera càng cao, thấy rộng hơn (đánh boss). Cũ: 11.
+const VIEW_TILES = 18;
+const ALTAR = { x: 960, y: 610 };
+// Vùng chắn: ["r",x,y,w,h] chữ nhật · ["e",cx,cy,rx,ry] elip · ["s",x1,y1,x2,y2,bán kính] đoạn thẳng dày (dòng sông)
+const MAPS = {
+  1: {
+    img: MAP_IMG.map1, name: "Thảo Nguyên", spawn: [1780, 570], altar: true,
+    blocks: [
+      ["r", 0, 0, 1920, 245], ["r", 0, 0, 700, 330], ["r", 1000, 0, 560, 295], ["r", 1560, 190, 360, 300],
+      ["s", 0, 580, 120, 548, 34], ["s", 120, 548, 250, 520, 34], ["s", 250, 520, 300, 470, 34], ["s", 300, 470, 380, 392, 32],
+      ["s", 380, 392, 560, 335, 30], ["s", 560, 335, 640, 300, 28], ["s", 640, 300, 700, 252, 26], ["s", 700, 252, 830, 232, 24],
+      ["e", 150, 385, 85, 115], ["e", 255, 545, 55, 28], ["e", 1290, 265, 40, 45],
+      ["r", 0, 700, 330, 380], ["e", 430, 975, 95, 105], ["r", 1620, 660, 300, 420], ["e", 1500, 985, 75, 75], ["e", 1710, 482, 55, 30],
+      ["r", 0, 1030, 1920, 50],
+    ],
+    exits: [{ r: [1862, 480, 58, 180], to: 2, at: [150, 500], label: "Hoang Mạc ›", lx: 1790, ly: 560 }],
+  },
+  2: {
+    img: MAP_IMG.map2, name: "Hoang Mạc", spawn: [150, 500],
+    blocks: [
+      ["r", 0, 0, 300, 462], ["r", 0, 0, 640, 115], ["e", 500, 175, 150, 100], ["r", 1050, 0, 640, 250], ["e", 1330, 235, 170, 60],
+      ["r", 1790, 110, 130, 390], ["e", 1700, 410, 110, 70], ["r", 1760, 640, 160, 440], ["e", 1700, 780, 110, 100],
+      ["r", 1370, 935, 390, 145], ["r", 500, 905, 260, 175], ["e", 800, 985, 70, 100],
+      ["r", 0, 542, 230, 340], ["e", 180, 860, 100, 70], ["r", 0, 880, 330, 200], ["r", 0, 1030, 1920, 50],
+    ],
+    exits: [{ r: [0, 462, 44, 80], to: 1, at: [1780, 570], label: "‹ Thảo Nguyên", lx: 110, ly: 505 }],
+  },
+};
+Object.values(MAPS).forEach(mp => { mp.im = new Image(); mp.im.src = mp.img; });
+const hitShape = (s, x, y) => s[0] === "r" ? x >= s[1] && x <= s[1] + s[3] && y >= s[2] && y <= s[2] + s[4]
+  : s[0] === "e" ? ((x - s[1]) / s[3]) ** 2 + ((y - s[2]) / s[4]) ** 2 <= 1
+  : (() => { const dx = s[3] - s[1], dy = s[4] - s[2], l2 = dx * dx + dy * dy, u = Math.max(0, Math.min(1, ((x - s[1]) * dx + (y - s[2]) * dy) / l2)); return Math.hypot(x - s[1] - u * dx, y - s[2] - u * dy) <= s[5]; })();
 
-const M = { x: 30 * TS, y: 23.5 * TS, fx: 0, fy: 1, walk: 0, moving: false, keys: {}, tx: null, ty: null, down: false, cam: { x: 0, y: 0, z: 1 }, run: 0, cv: null };
-const solidAt = (px, py) => { const tx = Math.floor(px / TS), ty = Math.floor(py / TS); return tx < 1 || ty < 1 || tx >= MW - 1 || ty >= MH - 1 || MAPD.solid[ty * MW + tx] === 1; };
-const blocked = (x, y) => solidAt(x - 7, y - 6) || solidAt(x + 7, y - 6) || solidAt(x - 7, y) || solidAt(x + 7, y);
+const M = { map: 1, x: 0, y: 0, fx: 0, fy: 1, walk: 0, moving: false, keys: {}, tx: null, ty: null, down: false, cam: { x: 0, y: 0, z: 1 }, run: 0, cv: null, fade: null, fa: 0, ax: 0, ay: 1, vx: 0, vy: 0, fxs: [], dash: null };
+const curMap = () => MAPS[M.map];
+const solidAt = (px, py) => {
+  if (px < 14 || py < 14 || px > WW - 14 || py > WH - 14) return true;
+  return curMap().blocks.some(s => hitShape(s, px, py));
+};
+const blocked = (x, y) => solidAt(x - 7, y - 4) || solidAt(x + 7, y - 4) || solidAt(x - 7, y) || solidAt(x + 7, y);
+const inRect = (r, x, y) => x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3];
 
-function drawTree(c, o, t) {
-  const cx = o.x * TS + 16, by = o.by, sw = Math.sin(t * 1.2 + o.x * .7) * .8;
-  c.fillStyle = "rgba(0,0,0,.18)"; c.beginPath(); c.ellipse(cx, by - 2, 13, 5, 0, 0, 7); c.fill();
-  c.fillStyle = "#6b4a2b"; c.fillRect(cx - 3, by - 13, 6, 13);
-  c.fillStyle = "#3f7a3c"; c.beginPath(); c.arc(cx + sw, by - 30, 16, 0, 7); c.fill();
-  c.fillStyle = "#4f9248"; c.beginPath(); c.arc(cx - 6 + sw, by - 34, 10, 0, 7); c.fill();
-  c.fillStyle = "#5da556"; c.beginPath(); c.arc(cx + 5 + sw, by - 37, 8, 0, 7); c.fill();
-}
-function drawRock(c, o) {
-  const cx = o.x * TS + 16, by = o.by;
-  c.fillStyle = "rgba(0,0,0,.18)"; c.beginPath(); c.ellipse(cx, by - 3, 14, 5, 0, 0, 7); c.fill();
-  c.fillStyle = "#8a8378"; c.beginPath(); c.moveTo(cx - 13, by - 3); c.lineTo(cx - 8, by - 17); c.lineTo(cx + 4, by - 20); c.lineTo(cx + 13, by - 8); c.lineTo(cx + 11, by - 3); c.fill();
-  c.fillStyle = "#a59e90"; c.beginPath(); c.moveTo(cx - 8, by - 17); c.lineTo(cx + 4, by - 20); c.lineTo(cx, by - 11); c.fill();
-}
-function drawHouse(c, o) {
-  const L = o.x * TS, T = o.y * TS, W = o.w * TS, H = o.h * TS;
-  c.fillStyle = "rgba(0,0,0,.2)"; c.fillRect(L + 4, T + H - 4, W - 4, 8);
-  c.fillStyle = "#e9dfc6"; c.fillRect(L + 8, T + 38, W - 16, H - 38);
-  c.strokeStyle = "#5b4a36"; c.lineWidth = 3; c.strokeRect(L + 8, T + 38, W - 16, H - 38);
-  c.fillStyle = "#5b4a36"; c.fillRect(L + 8, T + 38, 5, H - 38); c.fillRect(L + W - 13, T + 38, 5, H - 38);
-  c.fillStyle = "#7a3b2a"; c.fillRect(L + W / 2 - 11, T + H - 30, 22, 30);
-  c.fillStyle = "#f2d27a"; c.fillRect(L + 22, T + 54, 16, 14); c.fillRect(L + W - 38, T + 54, 16, 14);
-  c.strokeStyle = "#5b4a36"; c.lineWidth = 2; c.strokeRect(L + 22, T + 54, 16, 14); c.strokeRect(L + W - 38, T + 54, 16, 14);
-  c.fillStyle = "#3d4a55"; c.beginPath(); c.moveTo(L - 8, T + 46); c.quadraticCurveTo(L + 16, T + 42, L + 22, T + 10); c.lineTo(L + W - 22, T + 10); c.quadraticCurveTo(L + W - 16, T + 42, L + W + 8, T + 46); c.lineTo(L + W - 6, T + 54); c.lineTo(L + 6, T + 54); c.fill();
-  c.strokeStyle = "#2b343c"; c.lineWidth = 2; for (let i = 1; i < 6; i++) { c.beginPath(); c.moveTo(L + 22 + i * (W - 44) / 6, T + 11); c.lineTo(L + 14 + i * (W - 28) / 6, T + 50); c.stroke(); }
-  c.fillStyle = "#c0392b"; c.beginPath(); c.arc(L + W - 4, T + 66, 5, 0, 7); c.fill();
-}
 function drawAltar(c, t, k) {
   const { x, y } = ALTAR, p = .5 + .5 * Math.sin(t * 2);
   const gr = c.createRadialGradient(x, y, 6, x, y, 70 + 18 * p); gr.addColorStop(0, `rgba(255,220,130,${.35 + .25 * k})`); gr.addColorStop(1, "rgba(255,220,130,0)");
@@ -107,99 +58,152 @@ function drawAltar(c, t, k) {
   c.font = "700 11px sans-serif"; c.textAlign = "center"; c.lineWidth = 3; c.strokeStyle = "rgba(0,0,0,.7)"; c.fillStyle = "#ffe9bd";
   c.strokeText("Đài Tu Luyện", x, y - 38); c.fillText("Đài Tu Luyện", x, y - 38);
 }
-function drawPlayerOld(c, t, k) {
-  const x = M.x, y = M.y, bob = M.moving ? Math.abs(Math.sin(M.walk * 9)) * 2.2 : Math.sin(t * 2) * .6, nu = S.gender === "nu";
-  const gr = c.createRadialGradient(x, y - 16, 4, x, y - 16, 26 + 14 * k); const a = .22 + .1 * Math.sin(t * 3);
-  gr.addColorStop(0, `rgba(160,235,220,${a + .15 * k})`); gr.addColorStop(1, "rgba(160,235,220,0)");
-  c.fillStyle = gr; c.fillRect(x - 50, y - 70, 100, 100);
-  c.fillStyle = "rgba(0,0,0,.22)"; c.beginPath(); c.ellipse(x, y - 1, 9, 4, 0, 0, 7); c.fill();
-  const sw = M.moving ? Math.sin(M.walk * 9) * 3 : 0;
-  c.fillStyle = "#2b2420"; c.fillRect(x - 5 + sw, y - 5, 4, 5); c.fillRect(x + 1 - sw, y - 5, 4, 5);
-  if (!nu && M.fy <= 0) { c.strokeStyle = "#7b5a2e"; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 7, y - 8 - bob); c.lineTo(x + 6, y - 28 - bob); c.stroke(); }
-  if (nu && M.fy <= 0) { c.fillStyle = "#1b1714"; c.fillRect(x - 7, y - 30 - bob, 14, 22); }
-  c.fillStyle = nu ? "#f3d9e0" : "#e6eef2"; c.beginPath(); c.moveTo(x - 8, y - 4 - bob); c.lineTo(x + 8, y - 4 - bob); c.lineTo(x + 5, y - 21 - bob); c.lineTo(x - 5, y - 21 - bob); c.fill();
-  c.strokeStyle = nu ? "#c0607a" : "#2f6f7f"; c.lineWidth = 2; c.beginPath(); c.moveTo(x - 6, y - 12 - bob); c.lineTo(x + 6, y - 12 - bob); c.stroke();
-  c.fillStyle = nu ? "#c0607a" : "#2f6f7f"; c.fillRect(x - 7, y - 21 - bob, 14, 3);
-  c.fillStyle = "#f1d3b0"; c.beginPath(); c.arc(x, y - 27 - bob, 6, 0, 7); c.fill();
-  c.fillStyle = "#1b1714"; c.beginPath(); c.arc(x, y - 28 - bob, 6.3, Math.PI, 0); c.fill();
-  c.beginPath(); c.arc(x, y - 35 - bob, 3, 0, 7); c.fill();
-  if (nu && M.fy > 0) { c.fillRect(x - 7, y - 29 - bob, 3, 14); c.fillRect(x + 4, y - 29 - bob, 3, 14); }
-  if (nu) { c.fillStyle = "#e8c46a"; c.fillRect(x + 1, y - 37 - bob, 5, 2); }
-  if (M.fy >= 0) { c.fillStyle = "#1b1714"; const ex = M.fx * 2; c.fillRect(x - 3 + ex, y - 27 - bob, 1.6, 2); c.fillRect(x + 1.5 + ex, y - 27 - bob, 1.6, 2); }
-}
-// Nam = Kiếm Khách Thủy Mặc (ráp xương từ các mảnh, xem kiem.js); Nữ vẫn dùng hình vẽ cũ.
+// Nhân vật: tạm là quả cầu linh khí (placeholder) — chờ khung nhân vật mới. Thay thân hàm này khi có sprite mới.
 function drawPlayer(c, t, k) {
-  M.now = t;
-  if (!kiemReady()) return drawPlayerOld(c, t, k);
-  const x = M.x, y = M.y, a = M.amt || 0;
-  const gr = c.createRadialGradient(x, y - 30, 4, x, y - 30, 44 + 14 * k), al = .08 + .05 * Math.sin(t * 3);
-  gr.addColorStop(0, `rgba(160,235,220,${al + .15 * k})`); gr.addColorStop(1, "rgba(160,235,220,0)");
-  c.fillStyle = gr; c.fillRect(x - 70, y - 100, 140, 130);
-  c.fillStyle = "rgba(0,0,0,.24)"; c.beginPath(); c.ellipse(x, y - 1, 15 - 2 * a * Math.abs(Math.cos(M.walk * 7)), 4, 0, 0, 7); c.fill();
-  let sl = null; if (M.slashT != null) { sl = (t - M.slashT) / .55; if (sl >= 1) { M.slashT = null; sl = null; } }
-  drawKiem(c, x, y, M.fx < 0 ? -1 : 1, t, M.walk, sl == null ? a : a * .4, sl);
+  if (M.castAt) { // hiệu ứng thi triển skill: vòng linh khí lan ra dưới chân + quầng sáng quanh người
+    const p = (Date.now() - M.castAt) / 900;
+    if (p < 1) {
+      const col = M.castCol || "#ffe9bd", e = 1 - p;
+      c.save(); c.globalAlpha = e * .9; c.strokeStyle = col; c.lineWidth = 1.6;
+      c.beginPath(); c.ellipse(M.x, M.y - 1, 8 + 26 * p, 3 + 9 * p, 0, 0, 7); c.stroke();
+      c.globalAlpha = e * .35; c.fillStyle = col; c.beginPath(); c.ellipse(M.x, M.y - 34, 16 + 6 * p, 40 - 6 * p, 0, 0, 7); c.fill(); c.restore();
+    } else M.castAt = 0;
+  }
+  if (typeof drawNu === "function" && drawNu(c, t)) return; // nhân vật nữ 18 mảnh (nu.js); chưa nạp xong ảnh thì vẽ quả cầu tạm
+  const x = M.x, y = M.y, a = M.amt || 0, bob = a ? Math.abs(Math.sin(M.walk * 9)) * 3 : Math.sin(t * 2) * 1;
+  c.fillStyle = "rgba(0,0,0,.22)"; c.beginPath(); c.ellipse(x, y - 1, 11 - bob * .5, 4, 0, 0, 7); c.fill();
+  const gr = c.createRadialGradient(x, y - 16 - bob, 2, x, y - 16 - bob, 15 + 6 * k);
+  gr.addColorStop(0, "rgba(240,255,250,1)"); gr.addColorStop(.5, "rgba(130,215,200,.95)"); gr.addColorStop(1, "rgba(70,160,150,0)");
+  c.fillStyle = gr; c.beginPath(); c.arc(x, y - 16 - bob, 15 + 6 * k, 0, 7); c.fill();
 }
-
+// Hiệu ứng chiến đấu: đánh thường (vệt chém), lướt (vệt mờ), kiếm khí (nguyệt kiếm bay), hộ thể (vòng sáng)
+function mapFx(id, col) {
+  const n = Math.hypot(M.ax, M.ay) || 1, ax = M.ax / n, ay = M.ay / n, t = Date.now(), f = { k: id, t, x: M.x, y: M.y, ax, ay, col: col || "#ffe9bd" };
+  if (id === "atk") f.d = .22; else if (id === "dash") { f.d = .35; M.dash = { t: 0, ax, ay }; } else if (id === "kiem") f.d = .6; else if (id === "hoa") f.d = .7; else if (id === "ho") f.d = 3; else return;
+  M.fxs.push(f);
+}
+function drawFx(c) {
+  if (M.aim) { const q = M.aim, y0 = M.y - 20, x1 = M.x + q.x * q.range, y1 = y0 + q.y * q.range, h = Math.atan2(q.y, q.x);
+    c.save(); c.lineCap = "round"; c.strokeStyle = q.col; c.fillStyle = q.col; c.globalAlpha = .85; c.lineWidth = 3; c.setLineDash([9, 7]);
+    c.beginPath(); c.moveTo(M.x, y0); c.lineTo(x1, y1); c.stroke(); c.setLineDash([]);
+    c.beginPath(); c.moveTo(x1, y1); c.lineTo(x1 - 12 * Math.cos(h - .5), y1 - 12 * Math.sin(h - .5)); c.lineTo(x1 - 12 * Math.cos(h + .5), y1 - 12 * Math.sin(h + .5)); c.closePath(); c.fill(); c.restore(); }
+  const now = Date.now(); M.fxs = M.fxs.filter(f => now - f.t < f.d * 1000);
+  M.fxs.forEach(f => {
+    const p = (now - f.t) / (f.d * 1000), e = 1 - p, ang = Math.atan2(f.ay, f.ax); c.save(); c.lineCap = "round";
+    if (f.k === "atk") { c.translate(M.x, M.y - 20); c.rotate(ang); c.globalAlpha = e; c.strokeStyle = "#fff7e2"; c.lineWidth = 1 + 5 * e; c.beginPath(); c.arc(0, 0, 30, -1.15, -1.15 + 2.3 * Math.min(1, p * 2.5)); c.stroke(); }
+    else if (f.k === "dash") { c.globalAlpha = e * .45; c.strokeStyle = "#ffe9bd"; c.lineWidth = 12 * e + 2; c.beginPath(); c.moveTo(f.x, f.y - 16); c.lineTo(M.x, M.y - 16); c.stroke(); }
+    else if (f.k === "kiem") { c.translate(f.x + f.ax * 280 * p, f.y - 20 + f.ay * 280 * p); c.rotate(ang); c.globalAlpha = Math.min(1, e * 1.6); c.strokeStyle = f.col; c.lineWidth = 9; c.globalAlpha *= .3; c.beginPath(); c.arc(-14, 0, 22, -.95, .95); c.stroke(); c.globalAlpha /= .3; c.lineWidth = 4; c.beginPath(); c.arc(-14, 0, 22, -.95, .95); c.stroke(); }
+    else if (f.k === "hoa") { const q = Math.min(1, p * 1.25), x = f.x + f.ax * 260 * q, y = f.y - 20 + f.ay * 260 * q, r = 9 + 4 * Math.sin(now / 50); c.globalAlpha = Math.min(1, e * 2.5); c.fillStyle = "rgba(255,120,40,.35)"; c.beginPath(); c.arc(x, y, r + 7, 0, 7); c.fill(); c.fillStyle = "#ffb347"; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.fillStyle = "#fff2c0"; c.beginPath(); c.arc(x, y, r * .45, 0, 7); c.fill(); }
+    else if (f.k === "ho") { c.globalAlpha = Math.min(1, e * 5) * (.5 + .2 * Math.sin(now / 110)); c.strokeStyle = f.col; c.fillStyle = f.col; c.lineWidth = 2.5; c.beginPath(); c.ellipse(M.x, M.y - 22, 24, 34, 0, 0, 7); c.stroke(); c.globalAlpha *= .22; c.fill(); }
+    c.restore();
+  });
+}
+function drawExits(c, t) {
+  curMap().exits.forEach(e => {
+    const [x, y, w, h] = e.r, p = .5 + .5 * Math.sin(t * 3), edge = x > 0 ? WW : 0;
+    const g = c.createLinearGradient(edge, 0, edge + (x > 0 ? -140 : 140), 0);
+    g.addColorStop(0, `rgba(255,226,140,${.28 + .18 * p})`); g.addColorStop(1, "rgba(255,226,140,0)");
+    c.fillStyle = g; c.fillRect(x > 0 ? WW - 140 : 0, y - 20, 140, h + 40);
+    c.font = "700 14px sans-serif"; c.textAlign = "center"; c.lineWidth = 4; c.strokeStyle = "rgba(40,28,12,.75)"; c.fillStyle = "#ffe9bd";
+    c.strokeText(e.label, e.lx, e.ly - 56 + Math.sin(t * 3) * 2); c.fillText(e.label, e.lx, e.ly - 56 + Math.sin(t * 3) * 2);
+  });
+}
 function mapFrame(t) {
   const cv = M.cv; if (!cv || !document.body.contains(cv)) return;
   requestAnimationFrame(mapFrame);
-  const ts = t / 1000, dt = Math.min(.05, ts - (M.last || ts)); M.last = ts;
+  const ts = t / 1000, dt = Math.min(.1, ts - (M.last || ts)); M.last = ts;
   const cw = cv.clientWidth, ch = cv.clientHeight; if (!cw || !ch) return;
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const dpr = Math.min(1.5, window.devicePixelRatio || 1);
   if (cv.width !== Math.round(cw * dpr) || cv.height !== Math.round(ch * dpr)) { cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); }
-  const z = Math.max(1, Math.min(3, ch / (11 * TS))), vw = cw / z, vh = ch / z;
+  const z = Math.max(.5, Math.min(3, ch / (VIEW_TILES * TS))), vw = cw / z, vh = ch / z;
   const camX = vw >= WW ? (WW - vw) / 2 : Math.max(0, Math.min(WW - vw, M.x - vw / 2));
-  const camY = vh >= WH ? (WH - vh) / 2 : Math.max(0, Math.min(WH - vh, M.y - 14 - vh / 2));
-  M.cam = { x: camX, y: camY, z };
+  const camY = vh >= WH ? (WH - vh) / 2 : Math.max(0, Math.min(WH - vh, M.y - 30 - vh / 2));
+  const snap = v => Math.round(v * z * dpr) / (z * dpr), cx0 = snap(camX), cy0 = snap(camY);
+  M.cam = { x: cx0, y: cy0, z };
+  // chuyển map: tối dần -> đổi map -> sáng dần
+  if (M.fade) {
+    M.fade.t += dt; M.fa = Math.min(1, M.fade.t / .3);
+    if (M.fade.t >= .3 && !M.fade.done) { M.fade.done = true; M.map = M.fade.to; KL.phas = []; KL.atk = null; M.x = M.fade.at[0]; M.y = M.fade.at[1]; M.tx = null; S.map = M.map; hudLoc(); }
+    if (M.fade.t >= .3) { M.fa = Math.max(0, 1 - (M.fade.t - .3) / .35); if (M.fade.t >= .65) { M.fade = null; M.fa = 0; } }
+  }
   // di chuyển
-  let dx = 0, dy = 0; const K = M.keys;
+  let dx = 0, dy = 0, spd = 1; const K = M.keys;
   if (K.ArrowLeft || K.a) dx -= 1; if (K.ArrowRight || K.d) dx += 1; if (K.ArrowUp || K.w) dy -= 1; if (K.ArrowDown || K.s) dy += 1;
-  if (M.wantSlash) { M.wantSlash = false; if (M.slashT == null) M.slashT = ts; }
-  const lock = $("story") || !$("panel").classList.contains("hide");
+  const lock = $("story") || !$("panel").classList.contains("hide") || M.fade || UI.set || EDIT.on;
   if (lock) { dx = dy = 0; M.tx = null; }
   else if (dx || dy) { M.tx = null; }
+  else if (M.joy && M.joy.m > 0) { dx = M.joy.x; dy = M.joy.y; spd = Math.min(1, M.joy.m); M.tx = null; }
   else if (M.tx != null) { const ex = M.tx - M.x, ey = M.ty - M.y, d = Math.hypot(ex, ey); if (d < 4) M.tx = null; else { dx = ex / d; dy = ey / d; } }
   M.moving = false;
-  if (dx || dy) {
-    const l = Math.hypot(dx, dy), sp = 100 * dt; dx = dx / l; dy = dy / l;
-    const nx = M.x + dx * sp, ny = M.y + dy * sp;
-    if (!blocked(nx, M.y)) { if (nx !== M.x) M.moving = true; M.x = nx; }
-    if (!blocked(M.x, ny)) { if (ny !== M.y) M.moving = true; M.y = ny; }
-    if (Math.abs(dx) > .2) M.fx = Math.sign(dx); if (Math.abs(dy) > .2) M.fy = Math.sign(dy); else if (Math.abs(dx) > .5) M.fy = 0;
-    if (M.moving) M.walk += dt;
+  let tvx = 0, tvy = 0;
+  if (dx || dy) { const l = Math.hypot(dx, dy); tvx = dx / l * 130 * spd; tvy = dy / l * 130 * spd; M.ax = dx / l; M.ay = dy / l; }
+  if (M.dash) { // đang lướt: lao nhanh theo hướng đã chọn, vẫn bị vùng chắn cản
+    const d = M.dash; d.t += dt;
+    if (lock || d.t >= .18) M.dash = null; else { tvx = d.ax * 520; tvy = d.ay * 520; M.vx = tvx; M.vy = tvy; M.tx = null; }
+  }
+  if (!M.dash) { const k = 1 - Math.exp(-dt * (tvx || tvy ? 16 : 22)); M.vx += (tvx - M.vx) * k; M.vy += (tvy - M.vy) * k; if (Math.abs(M.vx) < 1 && !tvx) M.vx = 0; if (Math.abs(M.vy) < 1 && !tvy) M.vy = 0; }
+  if (M.vx || M.vy) {
+    const nx = M.x + M.vx * dt, ny = M.y + M.vy * dt;
+    if (!blocked(nx, M.y)) { if (nx !== M.x) M.moving = true; M.x = nx; } else M.vx = 0;
+    if (!blocked(M.x, ny)) { if (ny !== M.y) M.moving = true; M.y = ny; } else M.vy = 0;
+    if (Math.abs(M.vx) > 26) M.fx = Math.sign(M.vx); if (Math.abs(M.vy) > 26) M.fy = Math.sign(M.vy); else if (Math.abs(M.vx) > 60) M.fy = 0;
+    if (M.moving) M.walk += dt * Math.min(1.4, Math.hypot(M.vx, M.vy) / 130 + .2);
   }
   M.amt = (M.amt || 0) + ((M.moving ? 1 : 0) - (M.amt || 0)) * Math.min(1, dt * 10);
-  if (S.started && Math.floor(ts) !== M.sv) { M.sv = Math.floor(ts); S.pos = [Math.round(M.x), Math.round(M.y)]; }
+  if (!M.fade) { const ex = curMap().exits.find(e => inRect(e.r, M.x, M.y)); if (ex) M.fade = { t: 0, to: ex.to, at: ex.at }; }
+  if (S.started && Math.floor(ts) !== M.sv) { M.sv = Math.floor(ts); S.pos = [Math.round(M.x), Math.round(M.y)]; S.map = M.map; }
   // vẽ
-  const c = cv.getContext("2d"), k = S.started ? (Math.min(1, S.qi / need()) || 0) : 0;
-  c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = "#1d2a1a"; c.fillRect(0, 0, cw, ch);
-  c.scale(z, z); c.translate(-camX, -camY);
-  c.drawImage(MAPD.ground, 0, 0);
-  drawAltar(c, ts, k);
-  if (M.tx != null) { c.strokeStyle = "rgba(255,255,255,.8)"; c.lineWidth = 2; c.beginPath(); c.ellipse(M.tx, M.ty, 9 + Math.sin(ts * 8) * 2, 5, 0, 0, 7); c.stroke(); }
-  const vis = MAPD.objs.filter(o => o.by > camY - 20 && o.by < camY + vh + 140 && o.x * TS > camX - 150 && o.x * TS < camX + vw + 50);
-  const list = vis.concat([{ t: "me", by: M.y }]).sort((a, b) => a.by - b.by);
-  list.forEach(o => o.t === "tree" ? drawTree(c, o, ts) : o.t === "rock" ? drawRock(c, o) : o.t === "house" ? drawHouse(c, o) : drawPlayer(c, ts, k));
+  const mp = curMap(), c = cv.getContext("2d"), k = S.started ? (Math.min(1, S.qi / need()) || 0) : 0;
+  c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = "#d8c9a8"; c.fillRect(0, 0, cw, ch);
+  const [shx, shy] = klShake(); c.scale(z, z); c.translate(-cx0 + shx, -cy0 + shy);
+  c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "low";
+  if (mp.im.complete && mp.im.naturalWidth) { const x0 = Math.max(0, camX), y0 = Math.max(0, camY), x1 = Math.min(WW, camX + vw), y1 = Math.min(WH, camY + vh); c.drawImage(mp.im, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0); } // chỉ vẽ phần đang nhìn thấy
+  drawExits(c, ts);
+  if (mp.altar) drawAltar(c, ts, k);
+  if (M.tx != null) { c.strokeStyle = "rgba(60,40,20,.7)"; c.lineWidth = 2; c.beginPath(); c.ellipse(M.tx, M.ty, 9 + Math.sin(ts * 8) * 2, 5, 0, 0, 7); c.stroke(); }
+  klDrawBack(c); drawPlayer(c, ts, k); klDrawFront(c); drawFx(c);
+  if (M.dbg) {
+    c.fillStyle = "rgba(220,30,30,.35)"; c.strokeStyle = "rgba(220,30,30,.9)"; c.lineWidth = 2;
+    mp.blocks.forEach(s => { c.beginPath(); if (s[0] === "r") c.rect(s[1], s[2], s[3], s[4]); else if (s[0] === "e") c.ellipse(s[1], s[2], s[3], s[4], 0, 0, 7); else { c.lineCap = "round"; c.lineWidth = s[5] * 2; c.moveTo(s[1], s[2]); c.lineTo(s[3], s[4]); c.stroke(); c.lineWidth = 2; return; } c.fill(); c.stroke(); });
+    c.fillStyle = "rgba(30,200,60,.35)"; mp.exits.forEach(e => c.fillRect(...e.r));
+  }
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (M.fa > 0) { c.fillStyle = `rgba(20,14,8,${M.fa})`; c.fillRect(0, 0, cw, ch); }
 }
+function hudLoc() { const e = $("h-loc"); if (e) e.textContent = `${curMap().name} · Cần điều khiển hoặc chạm để di chuyển`; }
 function setTarget(e) {
-  const { x, y, z } = M.cam; M.tx = Math.max(TS, Math.min(WW - TS, x + e.offsetX / z)); M.ty = Math.max(TS, Math.min(WH - TS, y + e.offsetY / z));
+  const { x, y, z } = M.cam; M.tx = Math.max(16, Math.min(WW - 16, x + e.offsetX / z)); M.ty = Math.max(16, Math.min(WH - 16, y + e.offsetY / z));
 }
 let mapKeysBound = false;
 function initMap() {
-  const cv = $("map"); if (!cv) return; M.cv = cv; M.last = 0; M.tx = null;
-  if (S.pos) { M.x = S.pos[0]; M.y = S.pos[1]; if (blocked(M.x, M.y)) { M.x = 30 * TS; M.y = 23.5 * TS; } } else { M.x = 30 * TS; M.y = 23.5 * TS; }
+  const cv = $("map"); if (!cv) return; M.cv = cv; M.last = 0; M.tx = null; M.fade = null; M.fa = 0; M.dash = null; M.vx = M.vy = 0; M.fxs = []; klReset();
+  M.map = MAPS[S.map] ? S.map : 1; const sp = curMap().spawn;
+  if (S.pos && S.map === M.map) { M.x = S.pos[0]; M.y = S.pos[1]; if (blocked(M.x, M.y)) { M.x = sp[0]; M.y = sp[1]; } } else { M.x = sp[0]; M.y = sp[1]; }
+  S.map = M.map; hudLoc();
+  const joy = $("joy"), knob = $("joyk");
+  if (joy) {
+    const upd = e => {
+      const R = joy.clientWidth / 2, vx = e.offsetX - R, vy = e.offsetY - R, l = Math.hypot(vx, vy) || 1, m = Math.min(1, l / R);
+      M.joy = m < .12 ? { x: 0, y: 0, m: 0 } : { x: vx / l, y: vy / l, m };
+      knob.style.transform = `translate(${vx / l * Math.min(l, R) * .6}px,${vy / l * Math.min(l, R) * .6}px)`;
+    };
+    joy.addEventListener("pointerdown", e => { if (EDIT.on || UI.set) return; e.preventDefault(); e.stopPropagation(); try { joy.setPointerCapture(e.pointerId); } catch (_) {} M.joyId = e.pointerId; upd(e); });
+    joy.addEventListener("pointermove", e => { if (M.joyId === e.pointerId) upd(e); });
+    ["pointerup", "pointercancel"].forEach(n => joy.addEventListener(n, e => { if (M.joyId !== e.pointerId) return; M.joyId = null; M.joy = null; knob.style.transform = ""; }));
+  }
   cv.addEventListener("pointerdown", e => {
     e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (_) {}
     M.down = true; setTarget(e);
-    if (Math.hypot(M.tx - M.x, M.ty - M.y + 20) < 22) { M.tx = null; M.wantSlash = true; return; }
-    if (Math.hypot(M.tx - ALTAR.x, M.ty - ALTAR.y) < 40 && Math.hypot(M.x - ALTAR.x, M.y - ALTAR.y) < 110) { M.tx = null; openPanel(); }
+    if (curMap().altar && Math.hypot(M.tx - ALTAR.x, M.ty - ALTAR.y) < 40 && Math.hypot(M.x - ALTAR.x, M.y - ALTAR.y) < 110) { M.tx = null; openPanel(); }
   });
   cv.addEventListener("pointermove", e => { if (M.down) setTarget(e); });
   ["pointerup", "pointercancel"].forEach(n => cv.addEventListener(n, () => M.down = false));
   if (!mapKeysBound) {
     mapKeysBound = true;
     const norm = e => e.key.length === 1 ? e.key.toLowerCase() : e.key;
-    addEventListener("keydown", e => { const k = norm(e); if ((k === " " || k === "j") && $("map")) { M.wantSlash = true; e.preventDefault(); } if ("wasd".includes(k) && k.length === 1 || k.startsWith("Arrow")) { M.keys[k] = true; if (k.startsWith("Arrow") && $("map")) e.preventDefault(); } });
+    addEventListener("keydown", e => { const k = norm(e);
+      if (k === "b") M.dbg = !M.dbg;
+      if ("wasd".includes(k) && k.length === 1 || k.startsWith("Arrow")) { M.keys[k] = true; if (k.startsWith("Arrow") && $("map")) e.preventDefault(); } });
     addEventListener("keyup", e => { delete M.keys[norm(e)]; });
   }
   requestAnimationFrame(mapFrame);

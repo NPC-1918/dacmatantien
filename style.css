@@ -64,10 +64,59 @@ main{position:relative;max-width:none;margin:0;padding:0;height:var(--H);overflo
 .hud-btn{position:absolute;top:10px;right:12px;width:auto;padding:8px 14px}
 .modal{position:absolute;inset:0;z-index:5;background:rgba(20,14,8,.6);display:flex;padding:6px}
 .card{position:relative;flex:1;min-width:0;min-height:0;background:#f3ecda;border:3px solid #2a241c;border-radius:12px;padding:8px 14px;display:flex;flex-direction:column}
-.tabs{display:flex;gap:8px;margin:0 46px 6px 0;flex:none}
-.tabs button{width:auto;padding:6px 18px}
-.tabs button.on{background:#2a241c;color:#ffe9bd}
 .x{position:absolute;top:6px;right:8px;width:36px;height:36px;padding:0;border-radius:50%;font-size:1.1rem;background:#8c2f22;color:#ffe9bd;z-index:2}
+.card>.tab{margin-top:34px}
 .tab{flex:1;min-height:0;display:flex}
 .col-r .grid{align-content:start}
 .col-r>button{margin-top:8px;flex:none}
+
+.joy{position:absolute;left:26px;bottom:46px;width:132px;height:132px;border-radius:50%;background:rgba(36,29,20,.32);border:2px solid rgba(255,233,189,.6);touch-action:none;-webkit-user-select:none;user-select:none;z-index:5}
+.joy i{position:absolute;left:50%;top:50%;width:44%;height:44%;margin:-22% 0 0 -22%;border-radius:50%;background:rgba(255,233,189,.85);border:2px solid #b8944f;pointer-events:none;will-change:transform}
+.hud-btn.sq{width:44px;height:44px;padding:0;font-size:1.4rem;line-height:1;border-radius:10px;display:flex;align-items:center;justify-content:center}
+.hud-btn.sq img{width:100%;height:100%;object-fit:cover;border-radius:8px;display:block;pointer-events:none}
+#open-panel{padding:0;overflow:hidden;background:#111;border-color:#b8944f}
+
+/* Ô skill: góc dưới bên phải, đối diện joystick */
+.skills{position:absolute;right:0;bottom:0;width:0;height:0;z-index:5}
+.sk{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:0;border-radius:50%;overflow:hidden;color:#ffe9bd;background:rgba(36,29,20,.55);border:2px solid rgba(255,233,189,.6);box-shadow:0 2px 6px rgba(0,0,0,.35);touch-action:none;-webkit-user-select:none;user-select:none;font-family:inherit}
+.sk .g{font:700 1.5rem/1 "Noto Serif CJK SC","Songti SC",serif;text-shadow:0 1px 3px #000;pointer-events:none}
+.sk em{font:700 .5rem/1.1 sans-serif;font-style:normal;margin-top:1px;text-shadow:0 1px 2px #000;pointer-events:none;white-space:nowrap}
+.sk u{position:absolute;top:3px;left:50%;margin-left:-4px;font:700 .52rem/1 sans-serif;text-decoration:none;color:rgba(255,233,189,.7);pointer-events:none}
+.sk .t{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 1.05rem/1 sans-serif;text-shadow:0 1px 3px #000;pointer-events:none}
+.sk::after{content:"";position:absolute;inset:0;border-radius:50%;background:rgba(0,0,0,.62);transform-origin:50% 100%;transform:scaleY(0);pointer-events:none}
+.sk.cd::after{animation:skcd var(--cd,1s) linear var(--dl,0ms) forwards}
+@keyframes skcd{from{transform:scaleY(1)}to{transform:scaleY(0)}}
+.sk.cd{border-color:rgba(255,233,189,.3)}
+.sk.cd .g,.sk.cd em{opacity:.45}
+.sk:active{transform:scale(.93)}
+.sk.deny{animation:skdeny .25s}
+@keyframes skdeny{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.sk-atk .g{font-size:2.1rem}.sk-atk em{font-size:.62rem}.sk-atk{border-color:rgba(255,233,189,.9);background:rgba(120,40,28,.55)}
+.sk-dash .g{font-size:1.4rem}.sk-dash em{font-size:.5rem}
+.sk-s .g{font-size:1.15rem}.sk-s em{font-size:.44rem}.sk-s u{top:2px;font-size:.45rem}
+.sk-s .t,.sk-dash .t{font-size:.9rem}
+.sktoast{position:absolute;right:12px;top:62px;max-width:min(260px,60%);padding:6px 10px;border-radius:8px;background:rgba(36,29,20,.78);border:1px solid #b8944f;color:#fff7e2;font:.72rem/1.35 sans-serif;text-shadow:0 1px 2px #000;opacity:0;transform:translateY(4px);transition:opacity .25s,transform .25s;pointer-events:none;z-index:6}
+.sktoast.on{opacity:1;transform:none}
+
+/* ===== Cài đặt điều khiển / kéo hướng / chỉnh vị trí ===== */
+.joy,.sk{opacity:var(--op,1)}
+.sk.aim{border-color:#ffe9bd;box-shadow:0 0 0 3px rgba(255,233,189,.45),0 2px 6px rgba(0,0,0,.35)}
+.editing .joy,.editing .sk{outline:2px dashed #ffe9bd;outline-offset:3px;cursor:move;opacity:1}
+#open-set{right:66px;font-size:1.25rem;background:rgba(36,29,20,.72);color:#ffe9bd;border-color:#b8944f}
+#setpanel{z-index:8;background:rgba(20,14,8,.35);align-items:center;justify-content:center}
+.setcard{flex:none;width:min(340px,92%);max-height:96%;overflow-y:auto;gap:7px;padding:10px 14px 12px}
+.setcard h2{margin:0 40px 2px 0;font-size:1rem;color:#8c2f22}
+.setcard label{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 8px;font:700 .8rem sans-serif}
+.setcard label input[type=range]{grid-column:1/-1;width:100%;margin:0;accent-color:#8c2f22}
+.setcard label.chk{display:flex;gap:8px;font-weight:400;padding-top:2px}
+.setcard .grid{margin-top:4px}.setcard button:not(.x){padding:8px 6px;font-size:.8rem}
+.editbar{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:7;display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;border-radius:10px;background:rgba(36,29,20,.85);border:1px solid #b8944f;color:#fff7e2;font:700 .75rem sans-serif;white-space:nowrap}
+.editbar button{width:auto;padding:6px 12px;font-size:.78rem}
+.setcard label:first-of-type{margin-right:42px}
+
+.sk .pips{position:absolute;bottom:2px;left:0;right:0;display:flex;justify-content:center;gap:2px;pointer-events:none}
+.sk .pips i{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.25)}
+.sk .pips i.on{background:#9fe0ff;box-shadow:0 0 4px #9fe0ff}
+.sk-atk.khu{border-color:#9fe0ff;background:rgba(30,80,130,.7);box-shadow:0 0 12px #7fc8ee}
+.sk.active{box-shadow:0 0 10px 3px #7fc8ee}
+.sk-empty{border-style:dashed;background:rgba(36,29,20,.3)}.sk-empty .g,.sk-empty em{opacity:.55}
