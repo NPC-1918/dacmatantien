@@ -1,6 +1,7 @@
 // Thế giới: 1 bản đồ thôn (ảnh PNG riêng: map1.png). Chạm/giữ ngón tay để di chuyển, hoặc phím mũi tên / WASD.
 // Nhà đá + lối đi lát đá nối từ Đài Tu Luyện ra 3 nhà. Thêm map mới: thêm mục vào MAPS.
 // Phím B: bật/tắt hiển thị vùng chắn (đỏ) và lối đi (xanh) để chỉnh số liệu bên dưới.
+const RS = .6, R = v => Math.round(v * RS), RB = a => [a[0], ...a.slice(1).map(R)]; // thu nhỏ phòng
 const TS = 32; let WW = 3200, WH = 1800; // kích thước map đang chơi (mỗi map có w,h riêng)
 // Góc nhìn: số ô nhìn thấy theo chiều dọc. Càng lớn = camera càng cao, thấy rộng hơn (đánh boss). Cũ: 11.
 const VIEW_TILES = 20;
@@ -15,8 +16,9 @@ const MAPS = {
       // thân 3 ngôi nhà (chỉ chặn phần tường; thềm, mái hiên hai bên và phía sau nhà đều đi lại được, mái che nhân vật)
       // mỗi nhà: 2 mảng tường + đoạn sau cửa; chừa lối đúng cửa (rộng 110) để đi thẳng lên vào phòng
       ["r", 425, 440, 160, 230], ["r", 695, 440, 160, 230], ["r", 585, 440, 110, 160],
-      ["r", 2345, 440, 160, 230], ["r", 2615, 440, 160, 230], ["r", 2505, 440, 110, 160],
-      ["r", 1385, 320, 160, 230], ["r", 1655, 320, 160, 230], ["r", 1545, 320, 110, 160],
+      // nhà giữa & nhà phải: bít kín cả cửa, không vào được (chỉ còn nhà bên trái)
+      ["r", 2345, 440, 430, 230],
+      ["r", 1385, 320, 430, 230],
     ],
     // Vật thể vẽ theo chiều sâu: đứng trước (y lớn hơn sy) thì nhân vật đè lên nhà, đứng sau thì nhà che nhân vật.
     objs: [
@@ -27,29 +29,26 @@ const MAPS = {
     // Đi thẳng vào cửa là vào phòng
     exits: [
       { r: [585, 610, 110, 60], fn: () => enterRoom(640, 700), noglow: true },
-      { r: [2505, 610, 110, 60], fn: () => enterRoom(2560, 700), noglow: true },
-      { r: [1545, 490, 110, 60], fn: () => enterRoom(1600, 580), noglow: true },
     ],
     // Điểm tương tác: x,y = chỗ chạm; px,py = chỗ nhân vật đứng để dùng; fn = việc làm
     acts: [
       { x: 640, y: 610, r: 120, px: 640, py: 650, fn: () => enterRoom(640, 700) },
-      { x: 2560, y: 610, r: 120, px: 2560, py: 650, fn: () => enterRoom(2560, 700) },
-      { x: 1600, y: 490, r: 120, px: 1600, py: 530, fn: () => enterRoom(1600, 580) },
     ],
   },
-  2: { // Tĩnh thất: phòng tu luyện trong nhà, bồ đoàn giữa phòng
-    img: "room.png", w: 1200, h: 700, bg: "#1e1812", name: "Tĩnh thất", spawn: [600, 565],
+  2: { // Tĩnh thất: phòng tu luyện, thu nhỏ theo RS (nhân vật giữ nguyên cỡ). Cửa ở giữa tường trên: vào từ cửa, ra cũng bằng cửa.
+    img: "room.png", sc: RS, w: R(1200), h: R(700), bg: "#1e1812", name: "Tĩnh thất", spawn: [R(600), R(335)], walkIn: [R(600), R(420)],
     blocks: [
-      ["r", 0, 0, 1200, 305], ["r", 0, 0, 203, 700], ["r", 997, 0, 203, 700], ["r", 0, 640, 1200, 60],
+      ["r", 0, 0, 545, 305], ["r", 655, 0, 545, 305], ["r", 545, 0, 110, 282], // tường trên, chừa đúng khung cửa (x 545-655)
+      ["r", 0, 0, 203, 700], ["r", 997, 0, 203, 700], ["r", 0, 640, 1200, 60],
       ["e", 600, 470, 62, 20], // chân bồ đoàn
-    ],
-    exits: [{ r: [330, 600, 540, 40], to: 1, at: () => M.back || [1600, 580], label: "‹ Ra ngoài", lx: 600, ly: 695, noglow: true }],
-    objs: [{ img: "bodoan.png", x: 600, y: 490, w: 150, h: 147, sy: 470 }],
-    acts: [{ x: 600, y: 425, r: 80, px: 600, py: 535, label: "Bồ đoàn · Tu luyện", ly: 355, fn: () => openPanel() }],
+    ].map(RB),
+    exits: [{ r: [550, 284, 100, 22].map(R), to: 1, at: () => M.back || [640, 700], noglow: true }],
+    objs: [{ img: "bodoan.png", x: R(600), y: R(490), w: R(150), h: R(147), sy: R(470) }],
+    acts: [{ x: R(600), y: R(425), r: R(90), px: R(725), py: R(515), label: "Bồ đoàn · Nhập định", ly: R(345), med: true, fn: () => startMed() }],
   },
 };
 // vào nhà: nhớ cửa để ra đúng chỗ
-const enterRoom = (bx, by) => { if (M.fade) return; M.back = [bx, by]; M.fade = { t: 0, to: 2, at: MAPS[2].spawn }; };
+const enterRoom = (bx, by) => { if (M.fade) return; M.back = [bx, by]; M.fade = { t: 0, to: 2, at: MAPS[2].spawn, walk: MAPS[2].walkIn }; };
 const applyMapSize = () => { WW = curMap().w || 3200; WH = curMap().h || 1800; };
 const OBJ_IMG = {};
 Object.values(MAPS).forEach(mp => { mp.im = new Image(); mp.im.src = mp.img; (mp.objs || []).forEach(o => { o.im = OBJ_IMG[o.img] || (OBJ_IMG[o.img] = Object.assign(new Image(), { src: o.img })); }); });
@@ -124,7 +123,7 @@ function drawFx(c) {
 // Nhãn điểm tương tác (hiện khi nhân vật đứng gần)
 function drawActs(c, t) {
   (curMap().acts || []).forEach(a => {
-    if (!a.label || Math.hypot(M.x - a.px, M.y - a.py) > 260) return;
+    if (M.med || !a.label || Math.hypot(M.x - a.px, M.y - a.py) > 260) return;
     const y = a.ly + Math.sin(t * 3) * 2;
     c.font = "700 14px sans-serif"; c.textAlign = "center"; c.lineWidth = 4; c.strokeStyle = "rgba(40,28,12,.75)"; c.fillStyle = "#ffe9bd";
     c.strokeText(a.label, a.x, y); c.fillText(a.label, a.x, y);
@@ -162,12 +161,12 @@ function mapFrame(t) {
   if (M.fade) {
     M.fade.t += dt; M.fa = Math.min(1, M.fade.t / .3);
     if (M.fade.t >= .3 && !M.fade.done) { M.fade.done = true; M.map = M.fade.to; applyMapSize(); M.pend = null; KL.phas = []; KL.atk = null; M.x = M.fade.at[0]; M.y = M.fade.at[1]; M.tx = null; S.map = M.map; hudLoc(); }
-    if (M.fade.t >= .3) { M.fa = Math.max(0, 1 - (M.fade.t - .3) / .35); if (M.fade.t >= .65) { M.fade = null; M.fa = 0; } }
+    if (M.fade.t >= .3) { M.fa = Math.max(0, 1 - (M.fade.t - .3) / .35); if (M.fade.t >= .65) { const w = M.fade.walk; M.fade = null; M.fa = 0; if (w) { M.tx = w[0]; M.ty = w[1]; } } }
   }
   // di chuyển
   let dx = 0, dy = 0, spd = 1; const K = M.keys;
   if (K.ArrowLeft || K.a) dx -= 1; if (K.ArrowRight || K.d) dx += 1; if (K.ArrowUp || K.w) dy -= 1; if (K.ArrowDown || K.s) dy += 1;
-  const lock = $("story") || !$("panel").classList.contains("hide") || M.fade || UI.set || EDIT.on;
+  const lock = $("story") || !$("panel").classList.contains("hide") || M.fade || UI.set || EDIT.on || M.med;
   if (lock) { dx = dy = 0; M.tx = null; }
   else if (dx || dy) { M.tx = null; }
   else if (M.joy && M.joy.m > 0) { dx = M.joy.x; dy = M.joy.y; spd = Math.min(1, M.joy.m); M.tx = null; }
@@ -196,18 +195,56 @@ function mapFrame(t) {
   c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = mp.bg || "#d8c9a8"; c.fillRect(0, 0, cw, ch);
   const [shx, shy] = klShake(); c.scale(z, z); c.translate(-cx0 + shx, -cy0 + shy);
   c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "low";
-  if (mp.im.complete && mp.im.naturalWidth) { const x0 = Math.max(0, camX), y0 = Math.max(0, camY), x1 = Math.min(WW, camX + vw), y1 = Math.min(WH, camY + vh); c.drawImage(mp.im, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0); } // chỉ vẽ phần đang nhìn thấy
+  if (mp.im.complete && mp.im.naturalWidth) { const x0 = Math.max(0, camX), y0 = Math.max(0, camY), x1 = Math.min(WW, camX + vw), y1 = Math.min(WH, camY + vh); const q = mp.sc || 1; c.drawImage(mp.im, x0 / q, y0 / q, (x1 - x0) / q, (y1 - y0) / q, x0, y0, x1 - x0, y1 - y0); } // chỉ vẽ phần đang nhìn thấy
   drawExits(c, ts);
   if (mp.altar) drawAltar(c, ts, k);
   if (M.tx != null) { c.strokeStyle = "rgba(60,40,20,.7)"; c.lineWidth = 2; c.beginPath(); c.ellipse(M.tx, M.ty, 9 + Math.sin(ts * 8) * 2, 5, 0, 0, 7); c.stroke(); }
-  drawObjs(c, mp, false); klDrawBack(c); drawPlayer(c, ts, k); klDrawFront(c); drawFx(c); drawObjs(c, mp, true); drawActs(c, ts);
+  drawObjs(c, mp, false); klDrawBack(c); drawPlayer(c, ts, k); klDrawFront(c); drawFx(c); drawObjs(c, mp, true); drawActs(c, ts); if (M.med) drawMed(c, ts);
   if (M.dbg) {
     c.fillStyle = "rgba(220,30,30,.35)"; c.strokeStyle = "rgba(220,30,30,.9)"; c.lineWidth = 2;
     mp.blocks.forEach(s => { c.beginPath(); if (s[0] === "r") c.rect(s[1], s[2], s[3], s[4]); else if (s[0] === "e") c.ellipse(s[1], s[2], s[3], s[4], 0, 0, 7); else { c.lineCap = "round"; c.lineWidth = s[5] * 2; c.moveTo(s[1], s[2]); c.lineTo(s[3], s[4]); c.stroke(); c.lineWidth = 2; return; } c.fill(); c.stroke(); });
     c.fillStyle = "rgba(30,200,60,.35)"; mp.exits.forEach(e => c.fillRect(...e.r));
   }
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  medUi(cx0, cy0, z);
   if (M.fa > 0) { c.fillStyle = `rgba(20,14,8,${M.fa})`; c.fillRect(0, 0, cw, ch); }
+}
+
+// ===== Nhập định ở bồ đoàn: màn hình tối lại, tốc độ tu luyện nhân MED_X =====
+const MED_X = 3;
+function startMed() {
+  if (M.med || M.fade) return; const a = (curMap().acts || []).find(q => q.med); if (!a) return;
+  M.med = true; M.tx = null; M.pend = null; M.vx = M.vy = 0; M.joy = null; M.x = a.px; M.y = a.py; M.fx = -1; M.fy = 0; M.moving = false;
+  const k = $("joyk"); if (k) k.style.transform = ""; medOv(true);
+}
+function stopMed() { if (!M.med) return; M.med = false; medOv(false); }
+function medOv(on) {
+  let o = $("medov");
+  if (!o) { const mv = $("mapview"); if (!mv) return;
+    mv.insertAdjacentHTML("beforeend", '<div id="medov" class="medov"><div class="medt"><b>Nhập định tu luyện</b><span id="med-spd"></span><div class="mini"><i id="med-fill"></i></div><span id="med-qi"></span><em>Chạm màn hình để xuất định</em></div></div><button id="medbtn" class="medbtn">🧘 Nhập định</button>');
+    o = $("medov"); o.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); stopMed(); });
+    $("medbtn").addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); startMed(); }); }
+  o.classList.toggle("on", !!on); if (on) medTxt();
+}
+function medTxt() {
+  const n = need(), s = $("med-spd"); if (!s) return;
+  s.textContent = `Tốc độ ${(speed() * MED_X).toFixed(1)} / giây (×${MED_X})`;
+  $("med-qi").textContent = `Tu vi ${Math.floor(S.qi)} / ${n}`; $("med-fill").style.width = 100 * Math.min(1, S.qi / n) + "%";
+}
+function medUi(cx0, cy0, z) {
+  const o = $("medov"), b = $("medbtn");
+  if (b) { const a = actNear(); b.classList.toggle("on", !!(a && a.med && !M.med && !M.fade && !UI.panel)); }
+  if (!o || !M.med) return;
+  o.style.setProperty("--mx", (M.x - cx0) * z + "px"); o.style.setProperty("--my", (M.y - 22 - cy0) * z + "px");
+  if (Math.floor(Date.now() / 250) !== M.medT) { M.medT = Math.floor(Date.now() / 250); medTxt(); }
+}
+function drawMed(c, t) {
+  const x = M.x, y = M.y, p = .5 + .5 * Math.sin(t * 2.2);
+  const g = c.createRadialGradient(x, y - 18, 4, x, y - 18, 54 + 10 * p); g.addColorStop(0, `rgba(190,255,235,${.45 + .15 * p})`); g.addColorStop(1, "rgba(120,220,200,0)");
+  c.fillStyle = g; c.fillRect(x - 70, y - 90, 140, 130);
+  for (let i = 0; i < 16; i++) { const ph = (t * .3 + i / 16) % 1, px = x + Math.sin(i * 7.3 + t * .9) * 24 * (1 - ph * .3), py = y - 4 - ph * 78;
+    c.globalAlpha = Math.sin(ph * Math.PI) * .85; c.fillStyle = "#c8fff0"; c.beginPath(); c.arc(px, py, 1.4 + (i % 3) * .5, 0, 7); c.fill(); }
+  c.globalAlpha = 1;
 }
 function hudLoc() { const e = $("h-loc"); if (e) e.textContent = `${curMap().name} · Cần điều khiển hoặc chạm để di chuyển`; }
 function setTarget(e) {
@@ -217,8 +254,8 @@ let mapKeysBound = false;
 function initMap() {
   const cv = $("map"); if (!cv) return; M.cv = cv; M.last = 0; M.tx = null; M.fade = null; M.fa = 0; M.dash = null; M.vx = M.vy = 0; M.fxs = []; klReset();
   M.map = MAPS[S.map] ? S.map : 1; applyMapSize(); const sp = curMap().spawn;
-  if (S.pos && S.map === M.map) { M.x = S.pos[0]; M.y = S.pos[1]; if (blocked(M.x, M.y)) { M.x = sp[0]; M.y = sp[1]; } } else { M.x = sp[0]; M.y = sp[1]; }
-  S.map = M.map; hudLoc();
+  if (S.pos && S.map === M.map && M.map === 1) { M.x = S.pos[0]; M.y = S.pos[1]; if (blocked(M.x, M.y)) { M.x = sp[0]; M.y = sp[1]; } } else { M.x = sp[0]; M.y = sp[1]; }
+  S.map = M.map; hudLoc(); M.med = false; medOv(false);
   const joy = $("joy"), knob = $("joyk");
   if (joy) {
     const upd = e => {
@@ -243,6 +280,7 @@ function initMap() {
     mapKeysBound = true;
     const norm = e => e.key.length === 1 ? e.key.toLowerCase() : e.key;
     addEventListener("keydown", e => { const k = norm(e);
+      if (M.med) { if ((k.length === 1 && "wasde".includes(k)) || k.startsWith("Arrow") || k === "Escape") stopMed(); return; }
       if (k === "b") M.dbg = !M.dbg;
       if (k === "e" || k === "Enter") { const a = actNear(); if (a && !M.fade) runAct(a); }
       if ("wasd".includes(k) && k.length === 1 || k.startsWith("Arrow")) { M.keys[k] = true; if (k.startsWith("Arrow") && $("map")) e.preventDefault(); } });

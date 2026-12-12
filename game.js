@@ -257,7 +257,7 @@ function render() {
   $("open-panel").className = "hud-btn sq" + (full && !maxed() ? " hot" : "");
   checkStory();
 }
-function gain(sec) { if (S.started && !maxed()) S.qi = Math.min(need(), S.qi + speed() * sec); }
+function gain(sec) { if (S.started && !maxed()) S.qi = Math.min(need(), S.qi + speed() * sec * (M.med ? MED_X : 1)); }
 let tick = Date.now(), count = 0;
 if (S.started) gain(Math.min(8 * 3600, (Date.now() - S.last) / 1000)); // tu luyện khi rời game, tối đa 8 giờ
 build(); render();
