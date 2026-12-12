@@ -1,36 +1,59 @@
-// Thế giới: 2 bản đồ tranh thủy mặc. Chạm/giữ ngón tay để di chuyển, hoặc phím mũi tên / WASD.
-// Map 1 = Thảo Nguyên (chỗ đặt trấn/nhà sau này). Đi hết sang mép phải Map 1 -> qua Map 2 = Hoang Mạc.
+// Thế giới: 1 bản đồ thôn (ảnh PNG riêng: map1.png). Chạm/giữ ngón tay để di chuyển, hoặc phím mũi tên / WASD.
+// Nhà đá + lối đi lát đá nối từ Đài Tu Luyện ra 3 nhà. Thêm map mới: thêm mục vào MAPS.
 // Phím B: bật/tắt hiển thị vùng chắn (đỏ) và lối đi (xanh) để chỉnh số liệu bên dưới.
-const TS = 32, WW = 1920, WH = 1080;
+const TS = 32; let WW = 3200, WH = 1800; // kích thước map đang chơi (mỗi map có w,h riêng)
 // Góc nhìn: số ô nhìn thấy theo chiều dọc. Càng lớn = camera càng cao, thấy rộng hơn (đánh boss). Cũ: 11.
-const VIEW_TILES = 18;
-const ALTAR = { x: 960, y: 610 };
+const VIEW_TILES = 20;
+const ALTAR = { x: 1600, y: 1020 };
 // Vùng chắn: ["r",x,y,w,h] chữ nhật · ["e",cx,cy,rx,ry] elip · ["s",x1,y1,x2,y2,bán kính] đoạn thẳng dày (dòng sông)
 const MAPS = {
   1: {
-    img: MAP_IMG.map1, name: "Thảo Nguyên", spawn: [1780, 570], altar: true,
+    img: "map1.png", w: 3200, h: 1800, bg: "#b2b68c", name: "Thôn Thanh Khê", spawn: [1600, 1140], altar: true,
     blocks: [
-      ["r", 0, 0, 1920, 245], ["r", 0, 0, 700, 330], ["r", 1000, 0, 560, 295], ["r", 1560, 190, 360, 300],
-      ["s", 0, 580, 120, 548, 34], ["s", 120, 548, 250, 520, 34], ["s", 250, 520, 300, 470, 34], ["s", 300, 470, 380, 392, 32],
-      ["s", 380, 392, 560, 335, 30], ["s", 560, 335, 640, 300, 28], ["s", 640, 300, 700, 252, 26], ["s", 700, 252, 830, 232, 24],
-      ["e", 150, 385, 85, 115], ["e", 255, 545, 55, 28], ["e", 1290, 265, 40, 45],
-      ["r", 0, 700, 330, 380], ["e", 430, 975, 95, 105], ["r", 1620, 660, 300, 420], ["e", 1500, 985, 75, 75], ["e", 1710, 482, 55, 30],
-      ["r", 0, 1030, 1920, 50],
+      // viền bản đồ
+      ["r", 0, 0, 3200, 60], ["r", 0, 1740, 3200, 60], ["r", 0, 0, 60, 1800], ["r", 3140, 0, 60, 1800],
+      // thân 3 ngôi nhà (chỉ chặn phần tường; thềm, mái hiên hai bên và phía sau nhà đều đi lại được, mái che nhân vật)
+      // mỗi nhà: 2 mảng tường + đoạn sau cửa; chừa lối đúng cửa (rộng 110) để đi thẳng lên vào phòng
+      ["r", 425, 440, 160, 230], ["r", 695, 440, 160, 230], ["r", 585, 440, 110, 160],
+      ["r", 2345, 440, 160, 230], ["r", 2615, 440, 160, 230], ["r", 2505, 440, 110, 160],
+      ["r", 1385, 320, 160, 230], ["r", 1655, 320, 160, 230], ["r", 1545, 320, 110, 160],
     ],
-    exits: [{ r: [1862, 480, 58, 180], to: 2, at: [150, 500], label: "Hoang Mạc ›", lx: 1790, ly: 560 }],
+    // Vật thể vẽ theo chiều sâu: đứng trước (y lớn hơn sy) thì nhân vật đè lên nhà, đứng sau thì nhà che nhân vật.
+    objs: [
+      { img: "house.png", x: 640, y: 740, w: 640, h: 472, sy: 670 },
+      { img: "house.png", x: 2560, y: 740, w: 640, h: 472, sy: 670 },
+      { img: "house.png", x: 1600, y: 620, w: 640, h: 472, sy: 550 },
+    ],
+    // Đi thẳng vào cửa là vào phòng
+    exits: [
+      { r: [585, 610, 110, 60], fn: () => enterRoom(640, 700), noglow: true },
+      { r: [2505, 610, 110, 60], fn: () => enterRoom(2560, 700), noglow: true },
+      { r: [1545, 490, 110, 60], fn: () => enterRoom(1600, 580), noglow: true },
+    ],
+    // Điểm tương tác: x,y = chỗ chạm; px,py = chỗ nhân vật đứng để dùng; fn = việc làm
+    acts: [
+      { x: 640, y: 610, r: 120, px: 640, py: 650, fn: () => enterRoom(640, 700) },
+      { x: 2560, y: 610, r: 120, px: 2560, py: 650, fn: () => enterRoom(2560, 700) },
+      { x: 1600, y: 490, r: 120, px: 1600, py: 530, fn: () => enterRoom(1600, 580) },
+    ],
   },
-  2: {
-    img: MAP_IMG.map2, name: "Hoang Mạc", spawn: [150, 500],
+  2: { // Tĩnh thất: phòng tu luyện trong nhà, bồ đoàn giữa phòng
+    img: "room.png", w: 1200, h: 700, bg: "#1e1812", name: "Tĩnh thất", spawn: [600, 565],
     blocks: [
-      ["r", 0, 0, 300, 462], ["r", 0, 0, 640, 115], ["e", 500, 175, 150, 100], ["r", 1050, 0, 640, 250], ["e", 1330, 235, 170, 60],
-      ["r", 1790, 110, 130, 390], ["e", 1700, 410, 110, 70], ["r", 1760, 640, 160, 440], ["e", 1700, 780, 110, 100],
-      ["r", 1370, 935, 390, 145], ["r", 500, 905, 260, 175], ["e", 800, 985, 70, 100],
-      ["r", 0, 542, 230, 340], ["e", 180, 860, 100, 70], ["r", 0, 880, 330, 200], ["r", 0, 1030, 1920, 50],
+      ["r", 0, 0, 1200, 305], ["r", 0, 0, 203, 700], ["r", 997, 0, 203, 700], ["r", 0, 640, 1200, 60],
+      ["e", 600, 470, 62, 20], // chân bồ đoàn
     ],
-    exits: [{ r: [0, 462, 44, 80], to: 1, at: [1780, 570], label: "‹ Thảo Nguyên", lx: 110, ly: 505 }],
+    exits: [{ r: [330, 600, 540, 40], to: 1, at: () => M.back || [1600, 580], label: "‹ Ra ngoài", lx: 600, ly: 695, noglow: true }],
+    objs: [{ img: "bodoan.png", x: 600, y: 490, w: 150, h: 147, sy: 470 }],
+    acts: [{ x: 600, y: 425, r: 80, px: 600, py: 535, label: "Bồ đoàn · Tu luyện", ly: 355, fn: () => openPanel() }],
   },
 };
-Object.values(MAPS).forEach(mp => { mp.im = new Image(); mp.im.src = mp.img; });
+// vào nhà: nhớ cửa để ra đúng chỗ
+const enterRoom = (bx, by) => { if (M.fade) return; M.back = [bx, by]; M.fade = { t: 0, to: 2, at: MAPS[2].spawn }; };
+const applyMapSize = () => { WW = curMap().w || 3200; WH = curMap().h || 1800; };
+const OBJ_IMG = {};
+Object.values(MAPS).forEach(mp => { mp.im = new Image(); mp.im.src = mp.img; (mp.objs || []).forEach(o => { o.im = OBJ_IMG[o.img] || (OBJ_IMG[o.img] = Object.assign(new Image(), { src: o.img })); }); });
+const drawObjs = (c, mp, front) => (mp.objs || []).forEach(o => { if ((o.sy > M.y) === front && o.im.complete && o.im.naturalWidth) c.drawImage(o.im, o.x - o.w / 2, o.y - o.h, o.w, o.h); });
 const hitShape = (s, x, y) => s[0] === "r" ? x >= s[1] && x <= s[1] + s[3] && y >= s[2] && y <= s[2] + s[4]
   : s[0] === "e" ? ((x - s[1]) / s[3]) ** 2 + ((y - s[2]) / s[4]) ** 2 <= 1
   : (() => { const dx = s[3] - s[1], dy = s[4] - s[2], l2 = dx * dx + dy * dy, u = Math.max(0, Math.min(1, ((x - s[1]) * dx + (y - s[2]) * dy) / l2)); return Math.hypot(x - s[1] - u * dx, y - s[2] - u * dy) <= s[5]; })();
@@ -98,12 +121,26 @@ function drawFx(c) {
     c.restore();
   });
 }
+// Nhãn điểm tương tác (hiện khi nhân vật đứng gần)
+function drawActs(c, t) {
+  (curMap().acts || []).forEach(a => {
+    if (!a.label || Math.hypot(M.x - a.px, M.y - a.py) > 260) return;
+    const y = a.ly + Math.sin(t * 3) * 2;
+    c.font = "700 14px sans-serif"; c.textAlign = "center"; c.lineWidth = 4; c.strokeStyle = "rgba(40,28,12,.75)"; c.fillStyle = "#ffe9bd";
+    c.strokeText(a.label, a.x, y); c.fillText(a.label, a.x, y);
+  });
+}
+const actNear = () => (curMap().acts || []).find(a => Math.hypot(M.x - a.px, M.y - a.py) < 70);
+function runAct(a) { M.pend = null; M.tx = null; M.vx = M.vy = 0; a.fn(); }
 function drawExits(c, t) {
   curMap().exits.forEach(e => {
     const [x, y, w, h] = e.r, p = .5 + .5 * Math.sin(t * 3), edge = x > 0 ? WW : 0;
-    const g = c.createLinearGradient(edge, 0, edge + (x > 0 ? -140 : 140), 0);
-    g.addColorStop(0, `rgba(255,226,140,${.28 + .18 * p})`); g.addColorStop(1, "rgba(255,226,140,0)");
-    c.fillStyle = g; c.fillRect(x > 0 ? WW - 140 : 0, y - 20, 140, h + 40);
+    if (!e.noglow) {
+      const g = c.createLinearGradient(edge, 0, edge + (x > 0 ? -140 : 140), 0);
+      g.addColorStop(0, `rgba(255,226,140,${.28 + .18 * p})`); g.addColorStop(1, "rgba(255,226,140,0)");
+      c.fillStyle = g; c.fillRect(x > 0 ? WW - 140 : 0, y - 20, 140, h + 40);
+    }
+    if (!e.label) return;
     c.font = "700 14px sans-serif"; c.textAlign = "center"; c.lineWidth = 4; c.strokeStyle = "rgba(40,28,12,.75)"; c.fillStyle = "#ffe9bd";
     c.strokeText(e.label, e.lx, e.ly - 56 + Math.sin(t * 3) * 2); c.fillText(e.label, e.lx, e.ly - 56 + Math.sin(t * 3) * 2);
   });
@@ -124,7 +161,7 @@ function mapFrame(t) {
   // chuyển map: tối dần -> đổi map -> sáng dần
   if (M.fade) {
     M.fade.t += dt; M.fa = Math.min(1, M.fade.t / .3);
-    if (M.fade.t >= .3 && !M.fade.done) { M.fade.done = true; M.map = M.fade.to; KL.phas = []; KL.atk = null; M.x = M.fade.at[0]; M.y = M.fade.at[1]; M.tx = null; S.map = M.map; hudLoc(); }
+    if (M.fade.t >= .3 && !M.fade.done) { M.fade.done = true; M.map = M.fade.to; applyMapSize(); M.pend = null; KL.phas = []; KL.atk = null; M.x = M.fade.at[0]; M.y = M.fade.at[1]; M.tx = null; S.map = M.map; hudLoc(); }
     if (M.fade.t >= .3) { M.fa = Math.max(0, 1 - (M.fade.t - .3) / .35); if (M.fade.t >= .65) { M.fade = null; M.fa = 0; } }
   }
   // di chuyển
@@ -151,18 +188,19 @@ function mapFrame(t) {
     if (M.moving) M.walk += dt * Math.min(1.4, Math.hypot(M.vx, M.vy) / 130 + .2);
   }
   M.amt = (M.amt || 0) + ((M.moving ? 1 : 0) - (M.amt || 0)) * Math.min(1, dt * 10);
-  if (!M.fade) { const ex = curMap().exits.find(e => inRect(e.r, M.x, M.y)); if (ex) M.fade = { t: 0, to: ex.to, at: ex.at }; }
+  if (!M.fade) { const ex = curMap().exits.find(e => inRect(e.r, M.x, M.y)); if (ex) { if (ex.fn) ex.fn(); else M.fade = { t: 0, to: ex.to, at: typeof ex.at === "function" ? ex.at() : ex.at }; } }
+  if (M.pend && !M.fade) { if ((M.joy && M.joy.m > 0) || Object.keys(M.keys).length || lock) M.pend = null; else if (Math.hypot(M.x - M.pend.px, M.y - M.pend.py) < 40) runAct(M.pend); }
   if (S.started && Math.floor(ts) !== M.sv) { M.sv = Math.floor(ts); S.pos = [Math.round(M.x), Math.round(M.y)]; S.map = M.map; }
   // vẽ
   const mp = curMap(), c = cv.getContext("2d"), k = S.started ? (Math.min(1, S.qi / need()) || 0) : 0;
-  c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = "#d8c9a8"; c.fillRect(0, 0, cw, ch);
+  c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = mp.bg || "#d8c9a8"; c.fillRect(0, 0, cw, ch);
   const [shx, shy] = klShake(); c.scale(z, z); c.translate(-cx0 + shx, -cy0 + shy);
   c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "low";
   if (mp.im.complete && mp.im.naturalWidth) { const x0 = Math.max(0, camX), y0 = Math.max(0, camY), x1 = Math.min(WW, camX + vw), y1 = Math.min(WH, camY + vh); c.drawImage(mp.im, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0); } // chỉ vẽ phần đang nhìn thấy
   drawExits(c, ts);
   if (mp.altar) drawAltar(c, ts, k);
   if (M.tx != null) { c.strokeStyle = "rgba(60,40,20,.7)"; c.lineWidth = 2; c.beginPath(); c.ellipse(M.tx, M.ty, 9 + Math.sin(ts * 8) * 2, 5, 0, 0, 7); c.stroke(); }
-  klDrawBack(c); drawPlayer(c, ts, k); klDrawFront(c); drawFx(c);
+  drawObjs(c, mp, false); klDrawBack(c); drawPlayer(c, ts, k); klDrawFront(c); drawFx(c); drawObjs(c, mp, true); drawActs(c, ts);
   if (M.dbg) {
     c.fillStyle = "rgba(220,30,30,.35)"; c.strokeStyle = "rgba(220,30,30,.9)"; c.lineWidth = 2;
     mp.blocks.forEach(s => { c.beginPath(); if (s[0] === "r") c.rect(s[1], s[2], s[3], s[4]); else if (s[0] === "e") c.ellipse(s[1], s[2], s[3], s[4], 0, 0, 7); else { c.lineCap = "round"; c.lineWidth = s[5] * 2; c.moveTo(s[1], s[2]); c.lineTo(s[3], s[4]); c.stroke(); c.lineWidth = 2; return; } c.fill(); c.stroke(); });
@@ -178,7 +216,7 @@ function setTarget(e) {
 let mapKeysBound = false;
 function initMap() {
   const cv = $("map"); if (!cv) return; M.cv = cv; M.last = 0; M.tx = null; M.fade = null; M.fa = 0; M.dash = null; M.vx = M.vy = 0; M.fxs = []; klReset();
-  M.map = MAPS[S.map] ? S.map : 1; const sp = curMap().spawn;
+  M.map = MAPS[S.map] ? S.map : 1; applyMapSize(); const sp = curMap().spawn;
   if (S.pos && S.map === M.map) { M.x = S.pos[0]; M.y = S.pos[1]; if (blocked(M.x, M.y)) { M.x = sp[0]; M.y = sp[1]; } } else { M.x = sp[0]; M.y = sp[1]; }
   S.map = M.map; hudLoc();
   const joy = $("joy"), knob = $("joyk");
@@ -194,16 +232,19 @@ function initMap() {
   }
   cv.addEventListener("pointerdown", e => {
     e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (_) {}
-    M.down = true; setTarget(e);
+    M.down = true; setTarget(e); M.pend = null;
+    const ta = (curMap().acts || []).find(a => Math.hypot(M.tx - a.x, M.ty - a.y) < a.r);
+    if (ta) { if (Math.hypot(M.x - ta.px, M.y - ta.py) < 60) { runAct(ta); return; } M.pend = ta; M.tx = ta.px; M.ty = ta.py; }
     if (curMap().altar && Math.hypot(M.tx - ALTAR.x, M.ty - ALTAR.y) < 40 && Math.hypot(M.x - ALTAR.x, M.y - ALTAR.y) < 110) { M.tx = null; openPanel(); }
   });
-  cv.addEventListener("pointermove", e => { if (M.down) setTarget(e); });
+  cv.addEventListener("pointermove", e => { if (!M.down) return; if (M.pend) { const q = e.offsetX / M.cam.z + M.cam.x, w = e.offsetY / M.cam.z + M.cam.y; if (Math.hypot(q - M.pend.x, w - M.pend.y) < M.pend.r) return; M.pend = null; } setTarget(e); });
   ["pointerup", "pointercancel"].forEach(n => cv.addEventListener(n, () => M.down = false));
   if (!mapKeysBound) {
     mapKeysBound = true;
     const norm = e => e.key.length === 1 ? e.key.toLowerCase() : e.key;
     addEventListener("keydown", e => { const k = norm(e);
       if (k === "b") M.dbg = !M.dbg;
+      if (k === "e" || k === "Enter") { const a = actNear(); if (a && !M.fade) runAct(a); }
       if ("wasd".includes(k) && k.length === 1 || k.startsWith("Arrow")) { M.keys[k] = true; if (k.startsWith("Arrow") && $("map")) e.preventDefault(); } });
     addEventListener("keyup", e => { delete M.keys[norm(e)]; });
   }
