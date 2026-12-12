@@ -130,12 +130,12 @@ function drawPlayerOld(c, t, k) {
 // Nam = Kiếm Khách Thủy Mặc (ráp xương từ các mảnh, xem kiem.js); Nữ vẫn dùng hình vẽ cũ.
 function drawPlayer(c, t, k) {
   M.now = t;
-  if (S.gender === "nu" || !kiemReady()) return drawPlayerOld(c, t, k);
+  if (!kiemReady()) return drawPlayerOld(c, t, k);
   const x = M.x, y = M.y, a = M.amt || 0;
-  const gr = c.createRadialGradient(x, y - 22, 4, x, y - 22, 34 + 14 * k), al = .18 + .08 * Math.sin(t * 3);
+  const gr = c.createRadialGradient(x, y - 30, 4, x, y - 30, 44 + 14 * k), al = .08 + .05 * Math.sin(t * 3);
   gr.addColorStop(0, `rgba(160,235,220,${al + .15 * k})`); gr.addColorStop(1, "rgba(160,235,220,0)");
-  c.fillStyle = gr; c.fillRect(x - 60, y - 80, 120, 110);
-  c.fillStyle = "rgba(0,0,0,.24)"; c.beginPath(); c.ellipse(x, y - 1, 11 - 1.5 * a * Math.abs(Math.cos(M.walk * 7)), 4, 0, 0, 7); c.fill();
+  c.fillStyle = gr; c.fillRect(x - 70, y - 100, 140, 130);
+  c.fillStyle = "rgba(0,0,0,.24)"; c.beginPath(); c.ellipse(x, y - 1, 15 - 2 * a * Math.abs(Math.cos(M.walk * 7)), 4, 0, 0, 7); c.fill();
   let sl = null; if (M.slashT != null) { sl = (t - M.slashT) / .55; if (sl >= 1) { M.slashT = null; sl = null; } }
   drawKiem(c, x, y, M.fx < 0 ? -1 : 1, t, M.walk, sl == null ? a : a * .4, sl);
 }
@@ -191,7 +191,7 @@ function initMap() {
   cv.addEventListener("pointerdown", e => {
     e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (_) {}
     M.down = true; setTarget(e);
-    if (S.gender !== "nu" && Math.hypot(M.tx - M.x, M.ty - M.y + 20) < 22) { M.tx = null; M.wantSlash = true; return; }
+    if (Math.hypot(M.tx - M.x, M.ty - M.y + 20) < 22) { M.tx = null; M.wantSlash = true; return; }
     if (Math.hypot(M.tx - ALTAR.x, M.ty - ALTAR.y) < 40 && Math.hypot(M.x - ALTAR.x, M.y - ALTAR.y) < 110) { M.tx = null; openPanel(); }
   });
   cv.addEventListener("pointermove", e => { if (M.down) setTarget(e); });
@@ -199,7 +199,7 @@ function initMap() {
   if (!mapKeysBound) {
     mapKeysBound = true;
     const norm = e => e.key.length === 1 ? e.key.toLowerCase() : e.key;
-    addEventListener("keydown", e => { const k = norm(e); if ((k === " " || k === "j") && $("map") && S.gender !== "nu") { M.wantSlash = true; e.preventDefault(); } if ("wasd".includes(k) && k.length === 1 || k.startsWith("Arrow")) { M.keys[k] = true; if (k.startsWith("Arrow") && $("map")) e.preventDefault(); } });
+    addEventListener("keydown", e => { const k = norm(e); if ((k === " " || k === "j") && $("map")) { M.wantSlash = true; e.preventDefault(); } if ("wasd".includes(k) && k.length === 1 || k.startsWith("Arrow")) { M.keys[k] = true; if (k.startsWith("Arrow") && $("map")) e.preventDefault(); } });
     addEventListener("keyup", e => { delete M.keys[norm(e)]; });
   }
   requestAnimationFrame(mapFrame);

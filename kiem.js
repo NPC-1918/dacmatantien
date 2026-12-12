@@ -1,7 +1,7 @@
 // Kiếm Khách Thủy Mặc — nhân vật ráp từ các mảnh (skeleton rig).
 // Mỗi "xương" có điểm khớp (j) tính từ gốc (pivot) của xương cha, điểm xoay (pivot) là tỉ lệ trên ảnh mảnh.
 // Đơn vị: pixel của sprite sheet; KIEM_G = tỉ lệ phóng ra thế giới game (nhân vật cao ≈ 46px).
-const KIEM_G = 0.32;
+const KIEM_G = 0.5, KIEM_K = 2; // G: nhân vật cao ≈ 72px; K: sprite sheet dày gấp 2 đơn vị rig
 const KIEM_BONES = {
   scabbard:  { part: "scabbard", parent: "torso",     z: 1, j: [6, 2],    pv: [.15, .15], base: -0.30, flip: true },
   arm_back:  { part: "arm_b",    parent: "torso",     z: 2, j: [5, -26],  pv: [.35, .12], base: -0.06 },
@@ -70,11 +70,11 @@ function drawKiem(c, x, y, face, t, walk, amt, sl) {
   const pose = kiemPose(t, walk * 7, amt, sl), base = c.getTransform();
   c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
   pose.forEach(o => {
-    const r = KIEM_SHEET.pos[o.part], w = r[2], h = r[3];
+    const r = KIEM_SHEET.pos[o.part], w = r[2] / KIEM_K, h = r[3] / KIEM_K;
     let m = m2.mul(m2.T(x, y), m2.mul(m2.S(face, 1), o.m));   // mặt người nhìn sang phải, lật theo hướng đi
     if (o.flip) m = m2.mul(m, m2.S(-1, 1));
     c.setTransform(base); c.transform(m[0], m[1], m[2], m[3], m[4], m[5]);
-    c.drawImage(KIEM_IMG, r[0], r[1], w, h, -o.pv[0] * w, -o.pv[1] * h, w, h);
+    c.drawImage(KIEM_IMG, r[0], r[1], r[2], r[3], -o.pv[0] * w, -o.pv[1] * h, w, h);
   });
   c.restore();
 }
